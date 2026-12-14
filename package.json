@@ -1,0 +1,24 @@
+{
+  "name": "atendimento-com-ia",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@atendimento/backend",
+    "dev:worker": "npm run dev:worker --workspace=@atendimento/backend",
+    "dev:web": "npm run dev --workspace=@atendimento/frontend",
+    "build": "npm run build --workspace=@atendimento/frontend",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test",
+    "migrate:latest": "npm run migrate:latest --workspace=@atendimento/backend",
+    "migrate:rollback": "npm run migrate:rollback --workspace=@atendimento/backend",
+    "seed:run": "npm run seed:run --workspace=@atendimento/backend"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "vitest": "^5.1.2"
+  }
+}

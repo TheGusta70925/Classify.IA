@@ -1,0 +1,29 @@
+{
+  "name": "@atendimento/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "fastify": "^5.12.9",
+    "knex": "^3.3.0",
+    "pg": "^8.23.1",
+    "pg-boss": "^12.42.0",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=../.env --watch src/server.js",
+    "start": "node --env-file-if-exists=../.env src/server.js",
+    "dev:worker": "node --env-file-if-exists=../.env --watch src/worker.js",
+    "start:worker": "node --env-file-if-exists=../.env src/worker.js",
+    "test": "vitest run --passWithNoTests",
+    "migrate:latest": "knex migrate:latest",
+    "migrate:rollback": "knex migrate:rollback",
+    "seed:run": "knex seed:run"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.3",
+    "testcontainers": "^12.2.3",
+    "vitest": "^5.1.2"
+  }
+}
+
