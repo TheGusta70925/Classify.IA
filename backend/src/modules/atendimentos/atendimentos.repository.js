@@ -115,12 +115,37 @@ export async function buscarPorIdComHistorico(db, id) {
     return null;
   }
 
-  const eventos = await db('eventos')
-    .select('id', 'tipo', 'autor_id', 'autor_tipo', 'dados', 'criado_em')
-    .where('atendimento_id', id)
-    .orderBy('criado_em', 'asc');
+  const [eventos, ultimaClassificacao, revisoes] = await Promise.all([
+    db('eventos')
+      .select('id', 'tipo', 'autor_id', 'autor_tipo', 'dados', 'criado_em')
+      .where('atendimento_id', id)
+      .orderBy('criado_em', 'asc'),
+    db('classificacoes')
+      .select('id', 'resposta', 'modelo', 'versao_prompt', 'duracao_ms', 'erro', 'criado_em')
+      .where('atendimento_id', id)
+      .orderBy('criado_em', 'desc')
+      .first(),
+    db('revisoes')
+      .select(
+        'id',
+        'revisor_id',
+        'setor_final_id',
+        'categoria_final',
+        'reclamacao_final',
+        'justificativa',
+        'candidato_teste',
+        'criado_em'
+      )
+      .where('atendimento_id', id)
+      .orderBy('criado_em', 'asc'),
+  ]);
 
-  return { ...atendimento, eventos };
+  return {
+    ...atendimento,
+    eventos,
+    ultima_classificacao: ultimaClassificacao ?? null,
+    revisoes,
+  };
 }
 
 /**
