@@ -2,6 +2,7 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import Fastify from 'fastify';
 import { pathToFileURL } from 'node:url';
+import { atendimentosRoutes } from './modules/atendimentos/atendimentos.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { loadConfig } from './shared/config.js';
 import { createDb } from './shared/db.js';
@@ -14,9 +15,10 @@ import { createLoggerOptions } from './shared/logger.js';
  * @param {object} [options]
  * @param {import('knex').Knex} [options.db]
  * @param {ReturnType<typeof loadConfig>} [options.config]
+ * @param {(atendimento: { id: string, protocolo: string }) => Promise<void> | void} [options.onEnfileirar]
  * @returns {Promise<import('fastify').FastifyInstance>}
  */
-export async function buildApp({ db, config } = {}) {
+export async function buildApp({ db, config, onEnfileirar } = {}) {
   const cfg = config ?? loadConfig();
   const ownsDb = !db;
   const dbInstance = db ?? createDb(cfg.databaseUrl);
@@ -27,6 +29,7 @@ export async function buildApp({ db, config } = {}) {
 
   app.decorate('config', cfg);
   app.decorate('db', dbInstance);
+  app.decorate('onEnfileirar', onEnfileirar ?? null);
 
   if (ownsDb) {
     app.addHook('onClose', async () => {
@@ -44,6 +47,7 @@ export async function buildApp({ db, config } = {}) {
 
   app.get('/api/v1/health', async () => ({ status: 'ok' }));
   await app.register(authRoutes, { prefix: '/api/v1/auth' });
+  await app.register(atendimentosRoutes, { prefix: '/api/v1/atendimentos' });
 
   return app;
 }

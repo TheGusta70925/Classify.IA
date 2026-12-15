@@ -19,6 +19,8 @@ export function loadConfig(env = process.env) {
       'dev-secret-change-in-production-with-at-least-32-chars',
     sessionTtlHours: Number(env.SESSION_TTL_HOURS ?? 8),
     corsOrigin: env.CORS_ORIGIN ?? 'http://localhost:5173',
+    rateLimitCreateMax: Number(env.RATE_LIMIT_CREATE_MAX ?? 30),
+    rateLimitCreateWindowMs: Number(env.RATE_LIMIT_CREATE_WINDOW_MS ?? 60000),
   };
 }
 
