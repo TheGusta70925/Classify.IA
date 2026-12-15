@@ -1,9 +1,14 @@
+import { PgBoss } from 'pg-boss';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import Fastify from 'fastify';
 import { pathToFileURL } from 'node:url';
 import { atendimentosRoutes } from './modules/atendimentos/atendimentos.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import {
+  enfileirarClassificacao,
+  garantirFilas,
+} from './modules/classificacao/fila.js';
 import { loadConfig } from './shared/config.js';
 import { createDb } from './shared/db.js';
 import { registerErrorHandler } from './shared/erros.js';
@@ -16,12 +21,38 @@ import { createLoggerOptions } from './shared/logger.js';
  * @param {import('knex').Knex} [options.db]
  * @param {ReturnType<typeof loadConfig>} [options.config]
  * @param {(atendimento: { id: string, protocolo: string }) => Promise<void> | void} [options.onEnfileirar]
+ * @param {PgBoss} [options.boss]
+ * @param {boolean} [options.enableQueue]
  * @returns {Promise<import('fastify').FastifyInstance>}
  */
-export async function buildApp({ db, config, onEnfileirar } = {}) {
+export async function buildApp({
+  db,
+  config,
+  onEnfileirar,
+  boss,
+  enableQueue,
+} = {}) {
   const cfg = config ?? loadConfig();
   const ownsDb = !db;
   const dbInstance = db ?? createDb(cfg.databaseUrl);
+  const shouldUseQueue =
+    !onEnfileirar && (enableQueue ?? cfg.nodeEnv !== 'test');
+
+  let bossInstance = boss ?? null;
+  let ownsBoss = false;
+  let enqueueHandler = onEnfileirar ?? null;
+
+  if (shouldUseQueue) {
+    if (!bossInstance) {
+      bossInstance = new PgBoss(cfg.databaseUrl);
+      ownsBoss = true;
+      await bossInstance.start();
+    }
+    await garantirFilas(bossInstance);
+    enqueueHandler = async (atendimento) => {
+      await enfileirarClassificacao(bossInstance, atendimento.id);
+    };
+  }
 
   const app = Fastify({
     logger: createLoggerOptions(cfg.nodeEnv),
@@ -29,7 +60,13 @@ export async function buildApp({ db, config, onEnfileirar } = {}) {
 
   app.decorate('config', cfg);
   app.decorate('db', dbInstance);
-  app.decorate('onEnfileirar', onEnfileirar ?? null);
+  app.decorate('onEnfileirar', enqueueHandler);
+
+  if (ownsBoss && bossInstance) {
+    app.addHook('onClose', async () => {
+      await bossInstance.stop();
+    });
+  }
 
   if (ownsDb) {
     app.addHook('onClose', async () => {

@@ -1,4 +1,23 @@
 /**
+ * Parses comma-separated automatic sector codes or returns `null` when empty.
+ *
+ * @param {string | undefined} raw
+ * @returns {string[] | null}
+ */
+function parseAutoSectors(raw) {
+  if (!raw || raw.trim().length === 0) {
+    return null;
+  }
+
+  const list = raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  return list.length > 0 ? list : null;
+}
+
+/**
  * Loads application configuration from environment variables.
  *
  * @param {NodeJS.ProcessEnv} [env]
@@ -21,6 +40,13 @@ export function loadConfig(env = process.env) {
     corsOrigin: env.CORS_ORIGIN ?? 'http://localhost:5173',
     rateLimitCreateMax: Number(env.RATE_LIMIT_CREATE_MAX ?? 30),
     rateLimitCreateWindowMs: Number(env.RATE_LIMIT_CREATE_WINDOW_MS ?? 60000),
+    aiProvider: (env.AI_PROVIDER ?? 'gemini').trim().toLowerCase(),
+    aiApiKey: env.AI_API_KEY ?? '',
+    aiModel: env.AI_MODEL || 'gemini-2.5-flash',
+    aiBaseUrl: env.AI_BASE_URL ?? '',
+    aiTimeoutMs: Number(env.AI_TIMEOUT_MS ?? 15000),
+    aiShadowMode: env.AI_SHADOW_MODE !== 'false',
+    aiAutoSectors: parseAutoSectors(env.AI_AUTO_SECTORS),
+    requeueStuckMinutes: Number(env.REQUEUE_STUCK_MINUTES ?? 5),
   };
 }
-
