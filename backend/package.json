@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/cors": "^11.4.3",
     "fastify": "^5.12.9",
     "knex": "^3.3.0",
     "pg": "^8.23.1",
@@ -15,7 +17,9 @@
     "start": "node --env-file-if-exists=../.env src/server.js",
     "dev:worker": "node --env-file-if-exists=../.env --watch src/worker.js",
     "start:worker": "node --env-file-if-exists=../.env src/worker.js",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run tests/unit --passWithNoTests",
+    "test:integration": "vitest run tests/integration --passWithNoTests",
+    "test:all": "vitest run --passWithNoTests",
     "migrate:latest": "knex migrate:latest",
     "migrate:rollback": "knex migrate:rollback",
     "seed:run": "knex seed:run"
@@ -26,4 +30,3 @@
     "vitest": "^5.1.2"
   }
 }
-
