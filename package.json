@@ -7,6 +7,9 @@
     "frontend"
   ],
   "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:docker": "docker compose --profile app up --build",
+    "dev:docker:down": "docker compose --profile app down",
     "dev:api": "npm run dev --workspace=@atendimento/backend",
     "dev:worker": "npm run dev:worker --workspace=@atendimento/backend",
     "dev:web": "npm run dev --workspace=@atendimento/frontend",
