@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AppShell from './components/AppShell.jsx';
 import { Carregando } from './components/EstadoLista.jsx';
 import Navbar from './components/Navbar.jsx';
 import AtendimentosPage from './pages/AtendimentosPage.jsx';
@@ -17,12 +18,14 @@ export default function App() {
   const [rota, setRota] = useState(() => normalizarRota(window.location.pathname));
   const [usuario, setUsuario] = useState(null);
   const [verificandoSessao, setVerificandoSessao] = useState(true);
+  const [buscaGlobal, setBuscaGlobal] = useState('');
 
   function navegar(destino) {
     const rotaNormalizada = normalizarRota(destino);
     if (window.location.pathname !== rotaNormalizada) {
       window.history.pushState({}, '', rotaNormalizada);
     }
+    setBuscaGlobal('');
     setRota(rotaNormalizada);
   }
 
@@ -67,7 +70,7 @@ export default function App() {
 
   if (verificandoSessao) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2] px-4">
+      <div className="flex h-full items-center justify-center bg-[#FAF7F2] px-4">
         <Carregando mensagem="Verificando sessão..." />
       </div>
     );
@@ -76,8 +79,31 @@ export default function App() {
   const mostrarLogin = rota === '/login' || (rota === '/dashboard' && !usuario);
   const paginaNavbar = mostrarLogin ? '/login' : rota;
 
+  if (usuario && !mostrarLogin) {
+    return (
+      <AppShell
+        paginaAtual={rota}
+        onNavegar={navegar}
+        usuario={usuario}
+        onLogout={handleLogout}
+        busca={buscaGlobal}
+        onBuscaChange={setBuscaGlobal}
+      >
+        {rota === '/dashboard' ? (
+          <DashboardPage
+            usuario={usuario}
+            onNavegar={navegar}
+            buscaGlobal={buscaGlobal}
+          />
+        ) : (
+          <AtendimentosPage usuario={usuario} buscaGlobal={buscaGlobal} />
+        )}
+      </AppShell>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF7F2] text-slate-900">
+    <div className="flex h-full flex-col overflow-hidden bg-[#FAF7F2] text-slate-900">
       <Navbar
         paginaAtual={paginaNavbar}
         onNavegar={navegar}
@@ -85,17 +111,17 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <main id="main-content" className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6">
-        {mostrarLogin ? (
-          <LoginPage
-            onLoginSucesso={handleLoginSucesso}
-            onIrParaChat={() => navegar('/atendimentos')}
-          />
-        ) : rota === '/dashboard' && usuario ? (
-          <DashboardPage usuario={usuario} onNavegar={navegar} />
-        ) : (
-          <AtendimentosPage usuario={usuario} />
-        )}
+      <main id="main-content" className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-6 sm:px-6">
+          {mostrarLogin ? (
+            <LoginPage
+              onLoginSucesso={handleLoginSucesso}
+              onIrParaChat={() => navegar('/atendimentos')}
+            />
+          ) : (
+            <AtendimentosPage usuario={usuario} />
+          )}
+        </div>
       </main>
     </div>
   );

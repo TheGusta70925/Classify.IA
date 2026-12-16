@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --breakpoint-wide: 91.25rem;
   --color-brand-navy: #14305b;
   --color-brand-navy-dark: #0e2344;
   --color-brand-gold: #e6b33d;
@@ -10,7 +11,45 @@
 }
 
 @layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
   body {
     @apply bg-[#faf7f2] text-slate-900 antialiased;
   }
+}
+
+#root:has(#sidebar) {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "sidebar header"
+    "sidebar body";
+  background-color: #f6f8fb;
+}
+
+@media (max-width: 1023px) {
+  #root:has(#sidebar) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "header"
+      "body";
+  }
+}
+
+#app-header {
+  grid-area: header;
+}
+
+#sidebar {
+  grid-area: sidebar;
+}
+
+#app-body {
+  grid-area: body;
 }
