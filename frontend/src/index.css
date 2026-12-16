@@ -1,2 +1,16 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-navy: #14305b;
+  --color-brand-navy-dark: #0e2344;
+  --color-brand-gold: #e6b33d;
+  --color-brand-gold-dark: #d1961f;
+  --color-brand-cream: #fdf7ea;
+  --color-surface-canvas: #faf7f2;
+}
+
+@layer base {
+  body {
+    @apply bg-[#faf7f2] text-slate-900 antialiased;
+  }
+}
