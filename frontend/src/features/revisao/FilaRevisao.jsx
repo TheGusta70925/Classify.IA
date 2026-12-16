@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertaErro,
   Carregando,
   FilaVazia,
 } from '../../components/EstadoLista.jsx';
 import PrioridadeBadge from '../../components/PrioridadeBadge.jsx';
-import StatusBadge from '../../components/StatusBadge.jsx';
 import {
   assumirAtendimento,
   detalharAtendimento,
@@ -22,11 +21,57 @@ const CATEGORIAS = [
   { valor: 'sugestao', rotulo: 'Sugestão' },
 ];
 
-export default function FilaRevisao({ usuario }) {
+const FILTROS_STATUS = [
+  { valor: 'TODAS', rotulo: 'Todas' },
+  { valor: 'EM_REVISAO', rotulo: 'Em revisão' },
+  { valor: 'AGUARDANDO_IA', rotulo: 'Aguardando IA' },
+];
+
+const ESTILOS_STATUS_PILL = {
+  EM_REVISAO: { rotulo: 'Em revisão', pill: 'bg-rose-50 text-rose-800', dot: '#BE185D' },
+  AGUARDANDO_IA: { rotulo: 'Aguardando IA', pill: 'bg-amber-50 text-amber-800', dot: '#D97706' },
+  ENCAMINHADO: { rotulo: 'Encaminhado', pill: 'bg-blue-50 text-blue-700', dot: '#2563EB' },
+  EM_ATENDIMENTO: { rotulo: 'Em andamento', pill: 'bg-amber-50 text-amber-800', dot: '#D97706' },
+  RESOLVIDO: { rotulo: 'Resolvido', pill: 'bg-emerald-50 text-emerald-700', dot: '#16A34A' },
+};
+
+function obterIniciais(nome) {
+  const partes = String(nome || 'CL').trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return 'CL';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
+function formatarHora(dataIso) {
+  if (!dataIso) return '—';
+  return new Date(dataIso).toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function StatusPill({ status }) {
+  const st = ESTILOS_STATUS_PILL[status] || {
+    rotulo: status,
+    pill: 'bg-slate-100 text-slate-700',
+    dot: '#64748B',
+  };
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${st.pill}`}>
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: st.dot }} />
+      {st.rotulo}
+    </span>
+  );
+}
+
+export default function FilaRevisao({ usuario, buscaGlobal = '' }) {
   const [itens, setItens] = useState([]);
   const [setores, setSetores] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+
+  const [filtroStatus, setFiltroStatus] = useState('TODAS');
+  const [busca, setBusca] = useState('');
 
   const [selecionadoId, setSelecionadoId] = useState(null);
   const [detalhe, setDetalhe] = useState(null);
@@ -188,6 +233,19 @@ export default function FilaRevisao({ usuario }) {
     }
   }
 
+  const filtrados = useMemo(() => {
+    const termo = (busca || buscaGlobal).trim().toLowerCase();
+    return itens.filter((item) => {
+      if (filtroStatus !== 'TODAS' && item.status !== filtroStatus) return false;
+      if (!termo) return true;
+      return (
+        (item.nome || '').toLowerCase().includes(termo) ||
+        (item.protocolo || '').toLowerCase().includes(termo) ||
+        (item.assunto || '').toLowerCase().includes(termo)
+      );
+    });
+  }, [itens, filtroStatus, busca, buscaGlobal]);
+
   if (carregando) {
     return <Carregando mensagem="Carregando fila de revisão..." />;
   }
@@ -212,256 +270,349 @@ export default function FilaRevisao({ usuario }) {
     detalhe?.responsavel_id && detalhe.responsavel_id !== usuario.id;
 
   return (
-    <div id="revisao-container" className="grid gap-6 lg:grid-cols-12">
-      <section id="revisao-lista-section" aria-label="Lista de revisão" className="space-y-3 lg:col-span-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">
-            Fila de revisão ({itens.length})
-          </h2>
-          <button
-            id="revisao-btn-atualizar"
-            type="button"
-            onClick={carregarFila}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-          >
-            Atualizar
-          </button>
+    <div
+      id="revisao-container"
+      className="grid min-h-[640px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_-16px_rgba(20,48,91,0.14)] lg:grid-cols-12"
+    >
+      {/* Coluna esquerda: Conversas */}
+      <section
+        id="revisao-lista-section"
+        aria-label="Lista de revisão"
+        className="flex flex-col border-b border-slate-200/80 lg:col-span-4 lg:border-r lg:border-b-0"
+      >
+        <div className="space-y-3 border-b border-slate-100 px-4 pt-4 pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">Conversas</h2>
+              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#2557A7]">
+                {filtrados.length} ativas
+              </span>
+            </div>
+            <button
+              id="revisao-btn-atualizar"
+              type="button"
+              onClick={carregarFila}
+              className="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            >
+              Atualizar
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {FILTROS_STATUS.map((f) => (
+              <button
+                key={f.valor}
+                type="button"
+                onClick={() => setFiltroStatus(f.valor)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  filtroStatus === f.valor
+                    ? 'bg-[#FDF5E6] text-slate-900'
+                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                }`}
+              >
+                {f.rotulo}
+              </button>
+            ))}
+          </div>
+
+          <input
+            id="revisao-busca"
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Filtrar conversas..."
+            className="block w-full rounded-xl border border-slate-200/80 bg-[#FAFBFD] px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#164194] focus:bg-white focus:outline-none"
+          />
         </div>
 
-        <ul id="revisao-lista" className="space-y-2">
-          {itens.map((item) => {
-            const ativo = item.id === selecionadoId;
-            return (
-              <li key={item.id}>
-                <button
-                  id={`revisao-item-${item.protocolo}`}
-                  type="button"
-                  onClick={() => setSelecionadoId(item.id)}
-                  className={`w-full rounded-lg border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
-                    ativo
-                      ? 'border-slate-900 bg-slate-900/5'
-                      : 'border-slate-200 bg-white hover:border-slate-400'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-slate-700">
-                      {item.protocolo}
+        <ul id="revisao-lista" className="flex-1 divide-y divide-slate-100 overflow-y-auto">
+          {filtrados.length === 0 ? (
+            <li className="p-6 text-center text-xs text-slate-500">
+              Nenhuma conversa encontrada para os filtros aplicados.
+            </li>
+          ) : (
+            filtrados.map((item) => {
+              const ativo = item.id === selecionadoId;
+              return (
+                <li key={item.id}>
+                  <button
+                    id={`revisao-item-${item.protocolo}`}
+                    type="button"
+                    onClick={() => setSelecionadoId(item.id)}
+                    className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#164194] ${
+                      ativo ? 'bg-[#FEF9EE]' : 'hover:bg-slate-50/70'
+                    }`}
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0B2B61] text-xs font-bold text-[#F5B027]">
+                      {obterIniciais(item.nome)}
                     </span>
-                    <span className="text-xs font-medium text-slate-600">
-                      Espera: {formatarTempoEspera(item.criado_em)}
-                    </span>
-                  </div>
-                  <p className="mt-1 truncate text-sm font-semibold text-slate-900">
-                    {item.assunto || 'Sem assunto classificado'}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <PrioridadeBadge prioridade={item.prioridade} />
-                    <StatusBadge status={item.status} />
-                  </div>
-                </button>
-              </li>
-            );
-          })}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-[13px] font-bold text-slate-900">
+                          {item.nome || item.protocolo}
+                        </p>
+                        <span className="shrink-0 text-[10px] text-slate-400">
+                          {formatarHora(item.criado_em)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
+                        {item.assunto || 'Sem assunto classificado'}
+                      </p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] text-slate-400">
+                          {item.protocolo}
+                        </span>
+                        <StatusPill status={item.status} />
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              );
+            })
+          )}
         </ul>
       </section>
 
-      <section id="revisao-detalhe-section" aria-label="Detalhes da revisão" className="lg:col-span-7">
+      {/* Coluna direita: Detalhes e Ações */}
+      <section
+        id="revisao-detalhe-section"
+        aria-label="Detalhes da revisão"
+        className="flex flex-col lg:col-span-8"
+      >
         {carregandoDetalhe || !detalhe ? (
-          <Carregando mensagem="Carregando detalhes..." />
+          <div className="flex flex-1 items-center justify-center p-8">
+            <Carregando mensagem="Carregando detalhes..." />
+          </div>
         ) : (
-          <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
-              <div>
-                <p className="font-mono text-xs font-semibold text-slate-600">
-                  {detalhe.protocolo} · versão {detalhe.versao}
-                </p>
-                <h3 className="mt-1 text-lg font-bold text-slate-900">
-                  {detalhe.assunto || 'Atendimento para revisão'}
-                </h3>
+          <div className="flex flex-1 flex-col">
+            {/* Cabeçalho */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FEF4DC] text-xs font-bold text-[#14305B]">
+                  {obterIniciais(detalhe.nome)}
+                </span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {detalhe.nome || detalhe.assunto || 'Atendimento'}
+                    </h3>
+                    <StatusPill status={detalhe.status} />
+                    <PrioridadeBadge prioridade={detalhe.prioridade} />
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    {detalhe.assunto || 'Sem assunto'} · Protocolo{' '}
+                    <span className="font-mono">{detalhe.protocolo}</span>
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <PrioridadeBadge prioridade={detalhe.prioridade} />
-                <StatusBadge status={detalhe.status} />
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="hidden items-center gap-2 rounded-full border border-slate-200/80 bg-white py-1 pr-3 pl-1.5 sm:flex">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0B2B61] text-[10px] font-bold text-[#F5B027]">
+                    {obterIniciais(usuario.nome)}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-700">
+                    {usuario.nome}
+                  </span>
+                </div>
+
+                {podeRevisar && !assumidoPorOutro && !detalhe.responsavel_id && (
+                  <button
+                    id="revisao-btn-assumir"
+                    type="button"
+                    disabled={processando}
+                    onClick={handleAssumir}
+                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Assumir revisão
+                  </button>
+                )}
+
+                {podeRevisar &&
+                  !assumidoPorOutro &&
+                  detalhe.status === 'EM_REVISAO' &&
+                  setorSugeridoValido && (
+                    <button
+                      id="revisao-btn-confirmar-ia"
+                      type="button"
+                      disabled={processando}
+                      onClick={handleConfirmarIA}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#164194] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0F3173] disabled:opacity-50"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      Confirmar IA
+                    </button>
+                  )}
               </div>
             </div>
 
-            {acaoErro && <AlertaErro mensagem={acaoErro} />}
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div id="revisao-mensagem-original" className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                  Mensagem original
-                </h4>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-slate-900">
-                  {detalhe.mensagem}
-                </p>
-              </div>
-
-              <div id="revisao-sugestao-ia" className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-4">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-indigo-950">
-                  Sugestão da IA
-                </h4>
+            {/* Faixa blush de classificação automática */}
+            <div
+              id="revisao-sugestao-ia"
+              className="border-b border-[#F9E1EA] bg-[#FDF2F6] px-6 py-2.5 text-xs text-slate-700"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#9D174D]" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 3v4M12 17v4M3 12h4M17 12h4" strokeLinecap="round" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </svg>
                 {sugestaoIA ? (
-                  <dl className="mt-2 space-y-1 text-sm text-slate-900">
-                    <div>
-                      <dt className="inline font-semibold">Setor:</dt>{' '}
-                      <dd className="inline">{sugestaoIA.setor}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-semibold">Categoria:</dt>{' '}
-                      <dd className="inline">{sugestaoIA.categoria}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-semibold">Reclamação:</dt>{' '}
-                      <dd className="inline">{sugestaoIA.reclamacao ? 'Sim' : 'Não'}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-semibold">Sinal de risco:</dt>{' '}
-                      <dd className="inline">{sugestaoIA.risco ? 'Sim' : 'Não'}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-semibold">Assunto:</dt>{' '}
-                      <dd className="inline">{sugestaoIA.assunto}</dd>
-                    </div>
-                  </dl>
+                  <p>
+                    <span className="font-semibold text-[#881337]">Classificação automática:</span>{' '}
+                    {sugestaoIA.setor} · {sugestaoIA.categoria} · Reclamação:{' '}
+                    {sugestaoIA.reclamacao ? 'Sim' : 'Não'} · Risco:{' '}
+                    {sugestaoIA.risco ? 'Sim' : 'Não'}
+                  </p>
                 ) : (
-                  <p className="mt-2 text-sm text-slate-700">
+                  <p className="text-[#881337]">
                     Nenhuma classificação válida da IA disponível.
-                    {detalhe.ultima_classificacao?.erro && (
-                      <span className="mt-1 block text-xs text-red-800">
-                        Erro: {detalhe.ultima_classificacao.erro}
-                      </span>
-                    )}
+                    {detalhe.ultima_classificacao?.erro && ` Erro: ${detalhe.ultima_classificacao.erro}`}
                   </p>
                 )}
               </div>
+              <p className="mt-0.5 pl-5 text-[11px] text-slate-500">
+                Espera: {formatarTempoEspera(detalhe.criado_em)} · Versão {detalhe.versao}
+              </p>
             </div>
 
+            {acaoErro && (
+              <div className="px-6 pt-4">
+                <AlertaErro mensagem={acaoErro} />
+              </div>
+            )}
+
+            {/* Thread da conversa */}
+            <div className="flex-1 space-y-4 overflow-y-auto bg-[#FCFDFE] p-6">
+              <div className="flex justify-center">
+                <span className="rounded-full border border-slate-200/80 bg-white px-3 py-0.5 text-[11px] font-medium text-slate-500 shadow-2xs">
+                  {new Date(detalhe.criado_em).toLocaleDateString('pt-BR')}
+                </span>
+              </div>
+
+              <div id="revisao-mensagem-original" className="flex max-w-xl items-end gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B2B61] text-[10px] font-bold text-[#F5B027]">
+                  {obterIniciais(detalhe.nome)}
+                </span>
+                <div className="rounded-2xl rounded-bl-xs border border-slate-200/70 bg-white px-4 py-3 shadow-2xs">
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-slate-800">
+                    {detalhe.mensagem}
+                  </p>
+                  <p className="mt-1.5 text-[10px] text-slate-400">
+                    {formatarHora(detalhe.criado_em)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="ml-auto flex max-w-xl items-end justify-end gap-2.5">
+                <div className="rounded-2xl rounded-br-xs bg-[#FDF2F6] px-4 py-3 shadow-2xs">
+                  <p className="text-[11px] font-semibold text-[#881337]">
+                    Classify.IA · Triagem automática
+                  </p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-slate-700">
+                    {sugestaoIA
+                      ? `Identifiquei assunto "${sugestaoIA.assunto}" com sugestão para o setor ${sugestaoIA.setor}.`
+                      : 'A triagem automática não pôde classificar este chamado. Defina setor e categoria abaixo para encaminhar.'}
+                  </p>
+                  <p className="mt-1.5 text-right text-[10px] text-slate-400">
+                    {formatarHora(detalhe.atualizado_em || detalhe.criado_em)}
+                  </p>
+                </div>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F9E1EA] text-[10px] font-bold text-[#881337]">
+                  IA
+                </span>
+              </div>
+            </div>
+
+            {/* Barra inferior de revisão */}
             {podeRevisar && (
-              <div className="space-y-4 border-t border-slate-200 pt-4">
+              <div className="border-t border-slate-200/70 bg-white px-6 py-4">
                 {assumidoPorOutro ? (
-                  <p className="rounded-md bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                  <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
                     Este atendimento já está sendo analisado por outro revisor.
                   </p>
                 ) : (
-                  <>
-                    <div className="flex flex-wrap gap-2">
-                      {!detalhe.responsavel_id && (
-                        <button
-                          id="revisao-btn-assumir"
-                          type="button"
-                          disabled={processando}
-                          onClick={handleAssumir}
-                          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+                  detalhe.status === 'EM_REVISAO' && (
+                    <form id="revisao-form" onSubmit={handleCorrigirEEncaminhar} className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                        <span className="font-medium">Ações rápidas:</span>
+                        <select
+                          id="rev-setor"
+                          value={setorId}
+                          onChange={(e) => setSetorId(e.target.value)}
+                          aria-label="Setor de destino"
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-800 focus:border-[#164194] focus:outline-none"
                         >
-                          Assumir revisão
-                        </button>
-                      )}
+                          {setores.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.codigo} ({s.departamento_nome})
+                            </option>
+                          ))}
+                        </select>
 
-                      {detalhe.status === 'EM_REVISAO' && setorSugeridoValido && (
-                        <button
-                          id="revisao-btn-confirmar-ia"
-                          type="button"
-                          disabled={processando}
-                          onClick={handleConfirmarIA}
-                          className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        <select
+                          id="rev-cat"
+                          value={categoria}
+                          onChange={(e) => setCategoria(e.target.value)}
+                          aria-label="Categoria"
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-800 focus:border-[#164194] focus:outline-none"
                         >
-                          Confirmar sugestão da IA
-                        </button>
-                      )}
-                    </div>
+                          {CATEGORIAS.map((c) => (
+                            <option key={c.valor} value={c.valor}>
+                              {c.rotulo}
+                            </option>
+                          ))}
+                        </select>
 
-                    {detalhe.status === 'EM_REVISAO' && (
-                      <form id="revisao-form" onSubmit={handleCorrigirEEncaminhar} className="space-y-3 rounded-lg border border-slate-200 p-4">
-                        <h4 className="text-sm font-bold text-slate-900">
-                          Corrigir, encaminhar ou descartar
-                        </h4>
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <div>
-                            <label htmlFor="rev-setor" className="block text-xs font-semibold text-slate-800">
-                              Setor de destino
-                            </label>
-                            <select
-                              id="rev-setor"
-                              value={setorId}
-                              onChange={(e) => setSetorId(e.target.value)}
-                              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
-                            >
-                              {setores.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                  {s.codigo} ({s.departamento_nome})
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label htmlFor="rev-cat" className="block text-xs font-semibold text-slate-800">
-                              Categoria
-                            </label>
-                            <select
-                              id="rev-cat"
-                              value={categoria}
-                              onChange={(e) => setCategoria(e.target.value)}
-                              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
-                            >
-                              {CATEGORIAS.map((c) => (
-                                <option key={c.valor} value={c.valor}>
-                                  {c.rotulo}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-
-                        <label className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                        <label className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-800">
                           <input
                             id="rev-reclamacao"
                             type="checkbox"
                             checked={reclamacao}
                             onChange={(e) => setReclamacao(e.target.checked)}
-                            className="h-4 w-4 rounded border-slate-300"
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-[#164194]"
                           />
-                          Marcar como reclamação
+                          Reclamação
                         </label>
+                      </div>
 
-                        <div>
-                          <label htmlFor="rev-just" className="block text-xs font-semibold text-slate-800">
-                            Justificativa (obrigatória ao corrigir ou descartar, 10 a 500 caracteres)
-                          </label>
-                          <textarea
-                            id="rev-just"
-                            rows={2}
-                            value={justificativa}
-                            onChange={(e) => setJustificativa(e.target.value)}
-                            placeholder="Explique o motivo da correção ou descarte..."
-                            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
-                          />
-                        </div>
+                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                        <input
+                          id="rev-just"
+                          type="text"
+                          value={justificativa}
+                          onChange={(e) => setJustificativa(e.target.value)}
+                          placeholder="Justificativa (obrigatória ao corrigir ou descartar, 10 a 500 caracteres)..."
+                          className="block w-full flex-1 rounded-full border border-slate-200 bg-[#F6F8FB] px-4 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#164194] focus:bg-white focus:outline-none"
+                        />
 
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            id="revisao-btn-encaminhar"
-                            type="submit"
-                            disabled={processando}
-                            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-                          >
-                            Encaminhar
-                          </button>
+                        <div className="flex shrink-0 items-center gap-2">
                           <button
                             id="revisao-btn-descartar"
                             type="button"
                             disabled={processando}
                             onClick={handleDescartar}
-                            className="rounded-lg border border-red-400 bg-red-50 px-4 py-2 text-sm font-semibold text-red-900 hover:bg-red-100 disabled:opacity-50"
+                            className="rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
                           >
                             Descartar
                           </button>
+                          <button
+                            id="revisao-btn-encaminhar"
+                            type="submit"
+                            disabled={processando}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#164194] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0F3173] disabled:opacity-50"
+                          >
+                            Encaminhar
+                            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2">
+                              <path d="m5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </button>
                         </div>
-                      </form>
-                    )}
-                  </>
+                      </div>
+                    </form>
+                  )
                 )}
               </div>
             )}
@@ -471,4 +622,3 @@ export default function FilaRevisao({ usuario }) {
     </div>
   );
 }
-
