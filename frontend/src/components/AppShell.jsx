@@ -125,11 +125,11 @@ export default function AppShell({
               onClick={() => setAjudaAberta((prev) => !prev)}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14305B]"
             >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4" />
-                <path d="M12 17h.01" />
+              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 16 16">
+                <path d="M0 0h16v16H0z" fill="none" />
+                <path fill="currentColor" fill-rule="evenodd" d="M4.475 5.458c-.284 0-.514-.237-.47-.517C4.28 3.24 5.576 2 7.825 2c2.25 0 3.767 1.36 3.767 3.215c0 1.344-.665 2.288-1.79 2.973c-1.1.659-1.414 1.118-1.414 2.01v.03a.5.5 0 0 1-.5.5h-.77a.5.5 0 0 1-.5-.495l-.003-.2c-.043-1.221.477-2.001 1.645-2.712c1.03-.632 1.397-1.135 1.397-2.028c0-.979-.758-1.698-1.926-1.698c-1.009 0-1.71.529-1.938 1.402c-.066.254-.278.461-.54.461h-.777ZM7.496 14c.622 0 1.095-.474 1.095-1.09c0-.618-.473-1.092-1.095-1.092c-.606 0-1.087.474-1.087 1.091S6.89 14 7.496 14" />
               </svg>
+
             </button>
 
             <span
@@ -199,9 +199,6 @@ export default function AppShell({
               >
                 <BrandLogo size="sm" />
               </button>
-              <p className="mt-0.5 pl-11 text-[10px] font-medium text-slate-400">
-                Inteligência que organiza
-              </p>
             </div>
 
             <button
@@ -308,17 +305,24 @@ export default function AppShell({
         </div>
       </aside>
 
-      <div id="app-body" className="flex min-h-0 flex-col overflow-y-auto bg-[#F6F8FB] px-12 py-2">
+      <div
+        id="app-body"
+        className={`flex min-h-0 flex-col bg-[#F6F8FB] px-12 py-8 ${paginaAtual === '/atendimentos'
+          ? 'overflow-y-auto lg:overflow-hidden'
+          : 'overflow-y-auto'
+          }`}
+      >
         <main
           id="main-content"
-          className="flex flex-1 flex-col px-4 py-4 sm:px-6 lg:px-8"
+          className={`flex flex-1 flex-col px-4 py-4 sm:px-6 lg:px-8 ${paginaAtual === '/atendimentos' ? 'min-h-0 lg:overflow-hidden' : ''
+            }`}
         >
           {children}
         </main>
 
         <footer
           id="app-footer"
-          className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-[11px] text-slate-500 sm:px-6 lg:px-8"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-[11px] text-slate-500 sm:px-6 lg:px-8"
         >
           <p>© 2026 Classify.IA. Todos os direitos reservados.</p>
           <div className="flex items-center gap-3">
