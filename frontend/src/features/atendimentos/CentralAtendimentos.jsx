@@ -265,7 +265,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
   return (
     <div
       id="atendimentos-container"
-      className="grid flex-1 min-h-[580px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_-16px_rgba(20,48,91,0.14)] lg:grid-cols-12"
+      className="grid min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_-16px_rgba(20,48,91,0.14)] lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]"
     >
       {/* Coluna esquerda: Conversas */}
       <section
@@ -273,7 +273,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
         aria-label="Lista de conversas"
         className="flex min-h-0 flex-col border-b border-slate-200/80 lg:col-span-4 lg:border-r lg:border-b-0"
       >
-        <div className="space-y-3 border-b border-slate-100 px-4 pt-4 pb-3">
+        <div className="shrink-0 space-y-3 border-b border-slate-100 px-4 pt-4 pb-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-slate-900">Conversas</h2>
@@ -297,11 +297,10 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                 key={f.id}
                 type="button"
                 onClick={() => setFiltroId(f.id)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  filtroId === f.id
-                    ? 'bg-[#FDF5E6] text-slate-900'
-                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
-                }`}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${filtroId === f.id
+                  ? 'bg-[#FDF5E6] text-slate-900'
+                  : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                  }`}
               >
                 {f.rotulo}
               </button>
@@ -318,7 +317,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
           />
         </div>
 
-        <ul id="atendimentos-lista" className="flex-1 divide-y divide-slate-100 overflow-y-auto">
+        <ul id="atendimentos-lista" className="min-h-0 max-h-80 flex-1 divide-y divide-slate-100 overflow-y-auto lg:max-h-none">
           {filtrados.length === 0 ? (
             <li className="p-6 text-center text-xs text-slate-500">
               Nenhuma conversa encontrada para os filtros aplicados.
@@ -333,9 +332,8 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                     id={`atendimento-item-${item.protocolo}`}
                     type="button"
                     onClick={() => setSelecionadoId(item.id)}
-                    className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#164194] ${
-                      ativo ? 'bg-[#FEF9EE]' : 'hover:bg-slate-50/70'
-                    }`}
+                    className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#164194] ${ativo ? 'bg-[#FEF9EE]' : 'hover:bg-slate-50/70'
+                      }`}
                   >
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0B2B61] text-xs font-bold text-[#F5B027]">
                       {obterIniciais(item.nome)}
@@ -356,7 +354,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                         <span className="truncate text-[10px] font-medium text-slate-400">
                           {setorItem?.departamento_nome || item.protocolo}
                         </span>
-                        <StatusPill status={item.status} />
+                        <PrioridadeBadge prioridade={item.prioridade} />
                       </div>
                     </div>
                   </button>
@@ -380,7 +378,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
             {/* Cabeçalho */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FEF4DC] text-xs font-bold text-[#14305B]">
                   {obterIniciais(detalhe.nome)}
@@ -480,12 +478,12 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
             {/* Faixa de classificação automática */}
             <div
               id="atendimento-triagem-banner"
-              className="border-b border-[#F9E1EA] bg-[#FDF2F6] px-6 py-2.5 text-xs text-slate-700"
+              className="shrink-0 border-b border-[#F9E1EA] bg-[#FDF2F6] px-6 py-2.5 text-xs text-slate-700"
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#9D174D]" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 3v4M12 17v4M3 12h4M17 12h4" strokeLinecap="round" />
-                  <circle cx="12" cy="12" r="2.5" />
+                <svg width="12" height="12" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M18 8L16.75 5.25L14 4L16.75 2.75L18 0L19.25 2.75L22 4L19.25 5.25L18 8ZM18 22L16.75 19.25L14 18L16.75 16.75L18 14L19.25 16.75L22 18L19.25 19.25L18 22ZM8 19L5.5 13.5L0 11L5.5 8.5L8 3L10.5 8.5L16 11L10.5 13.5L8 19ZM8 14.15L9 12L11.15 11L9 10L8 7.85L7 10L4.85 11L7 12L8 14.15ZM8 11V11V11V11V11V11V11V11V11Z" fill="#7D2B4E">
+                  </path>
                 </svg>
                 {sugestaoIA ? (
                   <p>
@@ -513,7 +511,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
             )}
 
             {/* Thread da conversa */}
-            <div className="flex-1 space-y-4 overflow-y-auto bg-[#FCFDFE] p-6">
+            <div className="min-h-0 max-h-[420px] flex-1 space-y-4 overflow-y-auto bg-[#FCFDFE] p-6 lg:max-h-none">
               <div className="flex justify-center">
                 <span className="rounded-full border border-slate-200/80 bg-white px-3 py-0.5 text-[11px] font-medium text-slate-500 shadow-2xs">
                   {new Date(detalhe.criado_em).toLocaleDateString('pt-BR')}
@@ -577,7 +575,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
 
             {/* Ações de Revisor */}
             {ehRevisor && (
-              <div className="border-t border-slate-200/70 bg-white px-6 py-4">
+              <div className="shrink-0 border-t border-slate-200/70 bg-white px-6 py-4">
                 {assumidoPorOutro ? (
                   <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
                     Este atendimento já está sendo analisado por outro revisor.
@@ -704,7 +702,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                       })
                     );
                   }}
-                  className="flex flex-col gap-2.5 border-t border-slate-200/70 bg-white px-6 py-4 sm:flex-row sm:items-center"
+                  className="flex shrink-0 flex-col gap-2.5 border-t border-slate-200/70 bg-white px-6 py-4 sm:flex-row sm:items-center"
                 >
                   <input
                     id="dept-devolver"
