@@ -62,18 +62,20 @@ function IconeCategoria({ tipo, className = 'h-3.5 w-3.5' }) {
   }
   if (tipo === 'tag') {
     return (
-      <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2H4v8l10 10 8-8L12 2Z" />
-        <circle cx="8.5" cy="6.5" r="1" fill="currentColor" />
+      <svg xmlns="http://www.w3.org/2000/svg" className={className} width="1em" height="1em" viewBox="0 0 16 16">
+        <path d="M0 0h16v16H0z" fill="none" />
+        <path fill="currentColor" d="m9.708 6.075l-3.024.379l-.108.502l.595.108c.387.093.464.232.38.619l-.975 4.577c-.255 1.183.14 1.74 1.067 1.74c.72 0 1.554-.332 1.933-.789l.116-.549c-.263.232-.65.325-.905.325c-.363 0-.494-.255-.402-.704zm.091-2.755a1.32 1.32 0 1 1-2.64 0a1.32 1.32 0 0 1 2.64 0" />
       </svg>
     );
   }
   if (tipo === 'alert') {
     return (
-      <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 4 3 20h18L12 4Z" />
-        <path d="M12 10v4" />
-        <path d="M12 17h.01" />
+      <svg xmlns="http://www.w3.org/2000/svg" className={className} width="1em" height="1em" viewBox="0 0 24 24">
+        <path d="M0 0h24v24H0z" fill="none" />
+        <g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5">
+          <path d="M9 17.75h6v1a3 3 0 1 1-6 0zm9.5-8.5c0 2.034-.798 3.487-1.772 4.672c-.687.835-1.03 1.253-1.188 1.587c-.159.334-.237.728-.395 1.515L15 17.75H9l-.264-1.317c-.111-.56-.167-.84-.289-1.081c-.12-.241-.34-.485-.78-.973C6.522 13.11 5.5 11.553 5.5 9.25c0-3.855 2.634-7 6.5-7s6.5 3.145 6.5 7Z" />
+          <path stroke-linecap="round" d="M8.552 8.25c.228-1.362 1.19-2.463 2.45-2.85m10.497 8.212l-.714-.294M21.5 3.32l-.714.293M2.501 13.75l.714-.294M2.5 3.457l.714.293" />
+        </g>
       </svg>
     );
   }
@@ -508,7 +510,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
                   type="button"
                   onClick={() => setPeriodoDias(d)}
                   className={`rounded-lg px-3 py-1 transition-colors ${periodoDias === d
-                    ? 'bg-white text-slate-900 shadow-2xs'
+                    ? 'bg-[#FDF5E6] text-[#14305B] ring-1 ring-[#E6B33D]/60 shadow-2xs'
                     : 'text-slate-500 hover:text-slate-900'
                     }`}
                 >
