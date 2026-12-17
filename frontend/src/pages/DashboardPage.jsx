@@ -490,11 +490,11 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
         </article>
       </div>
 
-      {/* Grade responsiva (abaixo de xl) e layout amplo (xl+) */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      {/* Grade responsiva (abaixo de wide) e layout amplo (wide+) */}
+      <div className="grid gap-5 lg:grid-cols-12 wide:grid-cols-48">
         <section
           id="dashboard-volume"
-          className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-8 wide:order-1 wide:col-span-5"
+          className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-8 wide:order-1 wide:col-span-22"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -518,33 +518,27 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
             </div>
           </div>
 
-          <div className="mt-4 grid gap-6 md:grid-cols-12 md:items-center wide:flex wide:flex-1 wide:flex-col wide:items-stretch wide:justify-between wide:gap-4">
-            <div className="md:col-span-8 wide:w-full">
+          <div className="mt-4 grid flex-1 gap-6 md:grid-cols-12 md:items-center">
+            <div className="md:col-span-8">
               <GraficoVolumeSVG serie={metricas.serieVolume} />
             </div>
-            <div className="space-y-4 border-t border-slate-100 pt-4 md:col-span-4 md:border-t-0 md:border-l md:pt-0 md:pl-6 wide:grid wide:grid-cols-3 wide:gap-4 wide:space-y-0 wide:border-t wide:border-l-0 wide:pt-3 wide:pl-0">
+            <div className="space-y-4 border-t border-slate-100 pt-4 md:col-span-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
               <div>
                 <p className="text-[11px] text-slate-500">Total</p>
-                <div className="wide:flex wide:items-baseline wide:gap-1.5">
-                  <p className="text-2xl font-bold text-slate-900 wide:text-lg">{metricas.total}</p>
-                  <p className="text-[11px] font-semibold text-emerald-700 wide:text-[10px]">
-                    {usuario?.perfil}
-                  </p>
-                </div>
+                <p className="text-2xl font-bold text-slate-900">{metricas.total}</p>
+                <p className="text-[11px] font-semibold text-emerald-700">
+                  {usuario?.perfil}
+                </p>
               </div>
               <div>
                 <p className="text-[11px] text-slate-500">Pela IA</p>
-                <div className="wide:flex wide:items-baseline wide:gap-1.5">
-                  <p className="text-2xl font-bold text-slate-900 wide:text-lg">{metricas.classificados}</p>
-                  <p className="text-[11px] text-slate-400 wide:text-[10px]">{metricas.pctClassificados}%</p>
-                </div>
+                <p className="text-2xl font-bold text-slate-900">{metricas.classificados}</p>
+                <p className="text-[11px] text-slate-400">{metricas.pctClassificados}%</p>
               </div>
               <div>
                 <p className="text-[11px] text-slate-500">Humano</p>
-                <div className="wide:flex wide:items-baseline wide:gap-1.5">
-                  <p className="text-2xl font-bold text-slate-900 wide:text-lg">{metricas.emRevisao}</p>
-                  <p className="text-[11px] text-rose-700 wide:text-[10px]">{metricas.pctRevisao}%</p>
-                </div>
+                <p className="text-2xl font-bold text-slate-900">{metricas.emRevisao}</p>
+                <p className="text-[11px] text-rose-700">{metricas.pctRevisao}%</p>
               </div>
             </div>
           </div>
@@ -552,7 +546,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
 
         <section
           id="dashboard-categorias"
-          className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-4 wide:order-2 wide:col-span-4"
+          className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-4 wide:order-2 wide:col-span-13"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900">Distribuição por categoria</h2>
@@ -597,7 +591,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
 
         <section
           id="dashboard-recentes"
-          className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-5 wide:order-4 wide:col-span-4"
+          className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-5 wide:order-4 wide:col-span-16"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">Atendimentos recentes</h2>
@@ -647,7 +641,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
 
         <section
           id="dashboard-setores"
-          className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-7 wide:order-3 wide:col-span-3"
+          className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-7 wide:order-3 wide:col-span-13"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">Distribuição por setor</h2>
@@ -690,7 +684,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
 
         <section
           id="dashboard-tabela"
-          className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-12 wide:order-5 wide:col-span-8"
+          className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-12 wide:order-5 wide:col-span-32"
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-bold text-slate-900">Últimos atendimentos</h2>
