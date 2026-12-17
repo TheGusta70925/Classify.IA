@@ -8,10 +8,10 @@ import {
 import { formatarTempoEspera } from '../utils/tempo.js';
 
 const CATEGORIAS_CONFIG = [
-  { key: 'problema', rotulo: 'Problema', cor: '#1E40AF', icone: 'headset' },
+  { key: 'sugestao', rotulo: 'Sugestão', cor: '#1E40AF', icone: 'alert' },
   { key: 'solicitacao', rotulo: 'Solicitação', cor: '#2E6B4E', icone: 'check' },
   { key: 'informacao', rotulo: 'Informação', cor: '#E5A93B', icone: 'tag' },
-  { key: 'sugestao', rotulo: 'Sugestão', cor: '#6E1E3A', icone: 'alert' },
+  { key: 'problema', rotulo: 'Problema', cor: '#6E1E3A', icone: 'headset' },
   { key: 'pendente', rotulo: 'Outros', cor: '#94A3B8', icone: 'help' },
 ];
 
@@ -593,7 +593,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
 
         <section
           id="dashboard-recentes"
-          className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-5 wide:order-4 wide:col-span-16"
+          className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.15)] lg:col-span-5 wide:order-4 wide:col-span-16"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">Atendimentos recentes</h2>
@@ -607,11 +607,13 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
           </div>
 
           {metricas.recentesOrdenados.length === 0 ? (
-            <p className="mt-6 text-sm text-slate-500">Nenhum atendimento registrado ainda.</p>
+            <p className="mt-auto pt-6 text-sm text-slate-500">Nenhum atendimento registrado ainda.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-slate-100">
-              {metricas.recentesOrdenados.slice(0, 4).map((item, idx) => {
-                const cfg = CATEGORIAS_CONFIG[idx % 4];
+            <ul className="mt-auto divide-y divide-slate-100 pt-3">
+              {metricas.recentesOrdenados.slice(0, 4).map((item) => {
+                const cfg =
+                  CATEGORIAS_CONFIG.find((c) => c.key === item.categoria) ||
+                  CATEGORIAS_CONFIG[CATEGORIAS_CONFIG.length - 1];
                 return (
                   <li key={item.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="flex min-w-0 items-center gap-3">
