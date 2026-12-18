@@ -21,11 +21,13 @@ export async function authRoutes(app) {
       sessionTtlHours: config.sessionTtlHours,
     });
 
+    const cookieSecure = config.isProduction || request.protocol === 'https';
+
     reply.setCookie(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
-      secure: config.isProduction,
+      secure: cookieSecure,
       expires: expiraEm,
     });
 
@@ -33,7 +35,7 @@ export async function authRoutes(app) {
       httpOnly: false,
       sameSite: 'lax',
       path: '/',
-      secure: config.isProduction,
+      secure: cookieSecure,
       expires: expiraEm,
     });
 

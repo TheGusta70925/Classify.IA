@@ -57,6 +57,7 @@ export async function buildApp({
 
   const app = Fastify({
     logger: createLoggerOptions(cfg.nodeEnv),
+    trustProxy: true,
   });
 
   app.decorate('config', cfg);
