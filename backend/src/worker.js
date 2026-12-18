@@ -10,6 +10,7 @@ import {
 } from './modules/classificacao/index.js';
 import { loadConfig } from './shared/config.js';
 import { createDb } from './shared/db.js';
+import { criarClienteLangfuse, encerrarLangfuse } from './shared/langfuse.js';
 
 /**
  * Creates a pg-boss worker instance configured with the given PostgreSQL connection string.
@@ -45,7 +46,9 @@ export async function iniciarWorker({
   const ownsBoss = !boss;
   const dbInstance = db ?? createDb(cfg.databaseUrl);
   const bossInstance = boss ?? createWorker(cfg.databaseUrl);
-  const adaptador = adaptadorIA ?? criarAdaptadorIA(cfg);
+  const langfuseClient = adaptadorIA ? null : criarClienteLangfuse(cfg);
+  const adaptador =
+    adaptadorIA ?? criarAdaptadorIA(cfg, { langfuse: langfuseClient });
 
   bossInstance.on('error', (err) => {
     console.error('[worker] Erro no pg-boss:', err.message);
@@ -76,6 +79,7 @@ export async function iniciarWorker({
   await bossInstance.schedule(FILA_REENFILEIRAR_PARADOS, '*/2 * * * *');
 
   const parar = async () => {
+    await encerrarLangfuse(langfuseClient);
     if (ownsBoss) {
       await bossInstance.stop();
     }

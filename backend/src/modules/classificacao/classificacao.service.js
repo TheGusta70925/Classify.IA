@@ -117,7 +117,12 @@ export async function processarClassificacao(
   for (let tentativa = 1; tentativa <= maxTentativasFormato; tentativa += 1) {
     const inicio = Date.now();
     try {
-      const bruto = await adaptadorIA.classificar(textoMascarado, setoresAtivos);
+      const bruto = await adaptadorIA.classificar(textoMascarado, setoresAtivos, {
+        atendimentoId: atendimento.id,
+        protocolo: atendimento.protocolo,
+        tentativa,
+        modoSombra,
+      });
       const duracaoMs = Date.now() - inicio;
 
       const validacao = validarRespostaIA(bruto, codigosAtivos);

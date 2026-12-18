@@ -48,5 +48,11 @@ export function loadConfig(env = process.env) {
     aiShadowMode: env.AI_SHADOW_MODE !== 'false',
     aiAutoSectors: parseAutoSectors(env.AI_AUTO_SECTORS),
     requeueStuckMinutes: Number(env.REQUEUE_STUCK_MINUTES ?? 5),
+    langfusePublicKey: env.LANGFUSE_PUBLIC_KEY ?? '',
+    langfuseSecretKey: env.LANGFUSE_SECRET_KEY ?? '',
+    langfuseBaseUrl: env.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com',
+    langfuseEnabled:
+      env.LANGFUSE_ENABLED !== 'false' &&
+      Boolean(env.LANGFUSE_PUBLIC_KEY && env.LANGFUSE_SECRET_KEY),
   };
 }

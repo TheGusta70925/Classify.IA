@@ -1,3 +1,7 @@
+import {
+  criarClienteLangfuse,
+  envolverAdaptadorComLangfuse,
+} from '../../shared/langfuse.js';
 import { montarPromptSistema, montarPromptUsuario, VERSAO_PROMPT } from './prompt.js';
 
 /**
@@ -116,8 +120,9 @@ export function criarAdaptadorGemini({
     /**
      * @param {string} texto
      * @param {readonly { codigo: string, descricao?: string }[]} setores
+     * @param {{ onUsage?: (usage: { input?: number, output?: number, total?: number }) => void }} [contexto]
      */
-    async classificar(texto, setores) {
+    async classificar(texto, setores, contexto = {}) {
       if (!apiKey) {
         throw new ErroIAIndisponivel('AI_API_KEY não configurada para o Gemini.');
       }
@@ -150,6 +155,14 @@ export function criarAdaptadorGemini({
         },
         timeoutMs
       );
+
+      if (data?.usageMetadata && typeof contexto?.onUsage === 'function') {
+        contexto.onUsage({
+          input: data.usageMetadata.promptTokenCount ?? undefined,
+          output: data.usageMetadata.candidatesTokenCount ?? undefined,
+          total: data.usageMetadata.totalTokenCount ?? undefined,
+        });
+      }
 
       const contentText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       return extrairJson(contentText);
@@ -184,8 +197,9 @@ export function criarAdaptadorOpenAICompativel({
     /**
      * @param {string} texto
      * @param {readonly { codigo: string, descricao?: string }[]} setores
+     * @param {{ onUsage?: (usage: { input?: number, output?: number, total?: number }) => void }} [contexto]
      */
-    async classificar(texto, setores) {
+    async classificar(texto, setores, contexto = {}) {
       if (!apiKey && !baseUrl) {
         throw new ErroIAIndisponivel('AI_API_KEY não configurada para o provedor OpenAI.');
       }
@@ -215,6 +229,14 @@ export function criarAdaptadorOpenAICompativel({
         },
         timeoutMs
       );
+
+      if (data?.usage && typeof contexto?.onUsage === 'function') {
+        contexto.onUsage({
+          input: data.usage.prompt_tokens ?? undefined,
+          output: data.usage.completion_tokens ?? undefined,
+          total: data.usage.total_tokens ?? undefined,
+        });
+      }
 
       const contentText = data?.choices?.[0]?.message?.content;
       return extrairJson(contentText);
@@ -279,36 +301,49 @@ export function criarAdaptadorMock({ model = 'mock-local' } = {}) {
  * @param {string} [config.aiModel]
  * @param {string} [config.aiBaseUrl]
  * @param {number} [config.aiTimeoutMs]
- * @param {{ fetchImpl?: typeof fetch }} [deps]
+ * @param {boolean} [config.langfuseEnabled]
+ * @param {string} [config.langfusePublicKey]
+ * @param {string} [config.langfuseSecretKey]
+ * @param {string} [config.langfuseBaseUrl]
+ * @param {{ fetchImpl?: typeof fetch, langfuse?: any }} [deps]
  */
-export function criarAdaptadorIA(config, { fetchImpl } = {}) {
+export function criarAdaptadorIA(config, { fetchImpl, langfuse } = {}) {
   const provider = (config?.aiProvider || 'gemini').toLowerCase();
+  let adaptadorBase;
 
   switch (provider) {
     case 'gemini':
-      return criarAdaptadorGemini({
+      adaptadorBase = criarAdaptadorGemini({
         apiKey: config.aiApiKey || '',
         model: config.aiModel || 'gemini-2.5-flash',
         baseUrl: config.aiBaseUrl || '',
         timeoutMs: config.aiTimeoutMs || 15000,
         fetchImpl,
       });
+      break;
 
     case 'openai_compatible':
     case 'openai':
-      return criarAdaptadorOpenAICompativel({
+      adaptadorBase = criarAdaptadorOpenAICompativel({
         apiKey: config.aiApiKey || '',
         model: config.aiModel || 'gpt-4o-mini',
         baseUrl: config.aiBaseUrl || '',
         timeoutMs: config.aiTimeoutMs || 15000,
         fetchImpl,
       });
+      break;
 
     case 'mock':
-      return criarAdaptadorMock({ model: config.aiModel || 'mock-local' });
+      adaptadorBase = criarAdaptadorMock({ model: config.aiModel || 'mock-local' });
+      break;
 
     default:
       throw new RangeError(`Provedor de IA desconhecido: ${provider}`);
   }
+
+  const clienteLangfuse =
+    langfuse !== undefined ? langfuse : criarClienteLangfuse(config);
+
+  return envolverAdaptadorComLangfuse(adaptadorBase, clienteLangfuse);
 }
 
