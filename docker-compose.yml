@@ -18,6 +18,50 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  langfuse-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${LANGFUSE_DB_USER:-langfuse}
+      POSTGRES_PASSWORD: ${LANGFUSE_DB_PASSWORD:-langfuse}
+      POSTGRES_DB: ${LANGFUSE_DB_NAME:-langfuse}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LANGFUSE_DB_USER:-langfuse} -d ${LANGFUSE_DB_NAME:-langfuse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - langfuse_db_data:/var/lib/postgresql/data
+
+  langfuse:
+    image: langfuse/langfuse:2
+    depends_on:
+      langfuse-db:
+        condition: service_healthy
+    ports:
+      - "${LANGFUSE_PORT:-3100}:3000"
+    environment:
+      DATABASE_URL: postgresql://${LANGFUSE_DB_USER:-langfuse}:${LANGFUSE_DB_PASSWORD:-langfuse}@langfuse-db:5432/${LANGFUSE_DB_NAME:-langfuse}
+      HOSTNAME: "0.0.0.0"
+      NEXTAUTH_URL: http://localhost:${LANGFUSE_PORT:-3100}
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-troque-nextauth-secret-local-com-32-chars-minimo}
+      SALT: ${LANGFUSE_SALT:-troque-salt-local-com-32-chars-minimo}
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_INIT_ORG_ID: classify-org
+      LANGFUSE_INIT_ORG_NAME: Classify.IA
+      LANGFUSE_INIT_PROJECT_ID: classify-project
+      LANGFUSE_INIT_PROJECT_NAME: Classify.IA
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-local-classify-ia}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local-classify-ia}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@classify.local}
+      LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME:-Administrador}
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-Senha@123}
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/public/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
   migrate:
     profiles: ["app"]
     build:
@@ -65,6 +109,9 @@ services:
       AI_SHADOW_MODE: ${AI_SHADOW_MODE:-true}
       AI_AUTO_SECTORS: ${AI_AUTO_SECTORS:-}
       REQUEUE_STUCK_MINUTES: ${REQUEUE_STUCK_MINUTES:-5}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-local-classify-ia}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local-classify-ia}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-http://langfuse:3000}
     volumes:
       - ./backend:/app/backend
     command: npm run dev:api
@@ -93,6 +140,9 @@ services:
       AI_SHADOW_MODE: ${AI_SHADOW_MODE:-true}
       AI_AUTO_SECTORS: ${AI_AUTO_SECTORS:-}
       REQUEUE_STUCK_MINUTES: ${REQUEUE_STUCK_MINUTES:-5}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-local-classify-ia}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local-classify-ia}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-http://langfuse:3000}
     volumes:
       - ./backend:/app/backend
     command: npm run dev:worker
@@ -116,3 +166,4 @@ services:
 
 volumes:
   postgres_data:
+  langfuse_db_data:

@@ -79,12 +79,13 @@ function killTree(child) {
   child.kill('SIGTERM');
 }
 
-runStep('Subindo PostgreSQL no Docker', 'docker', [
+runStep('Subindo PostgreSQL e Langfuse no Docker', 'docker', [
   'compose',
   'up',
   '-d',
   '--wait',
   'postgres',
+  'langfuse',
 ]);
 runStep('Executando migrations', npmBin, ['run', 'migrate:latest']);
 runStep('Executando seeds', npmBin, ['run', 'seed:run']);
