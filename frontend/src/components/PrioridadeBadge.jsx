@@ -9,7 +9,7 @@ const ESTILOS_PRIORIDADE = {
   },
   normal: {
     texto: 'Normal',
-    classe: 'bg-sky-100 text-sky-900 border-sky-300',
+    classe: 'bg-emerald-100 text-emerald-900 border-emerald-300',
   },
   baixa: {
     texto: 'Baixa',
