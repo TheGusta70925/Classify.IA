@@ -61,7 +61,7 @@ export default function Navbar({
           >
             Atendimentos
           </button>
-          {usuario && (
+          {usuario && paginaAtual !== '/login' && (
             <button
               id="nav-dashboard"
               type="button"
@@ -84,7 +84,7 @@ export default function Navbar({
             Ajuda
           </button>
 
-          {usuario && (
+          {usuario && paginaAtual !== '/login' && (
             <div id="nav-usuario" className="flex items-center gap-3">
               <div className="text-right text-sm leading-tight">
                 <p className="font-semibold text-[#14305B]">{usuario.nome}</p>

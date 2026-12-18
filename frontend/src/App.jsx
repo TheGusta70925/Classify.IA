@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import AppShell from './components/AppShell.jsx';
 import { Carregando } from './components/EstadoLista.jsx';
 import Navbar from './components/Navbar.jsx';
+import ChatCliente from './features/chat/ChatCliente.jsx';
 import AtendimentosPage from './pages/AtendimentosPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -14,8 +15,16 @@ function normalizarRota(pathname) {
   return '/atendimentos';
 }
 
+function rotaInicialUsuario(usuario) {
+  if (usuario?.perfil === 'administrador' || usuario?.perfil === 'gestor') {
+    return '/dashboard';
+  }
+  return '/atendimentos';
+}
+
 export default function App() {
   const [rota, setRota] = useState(() => normalizarRota(window.location.pathname));
+  const [abaPublica, setAbaPublica] = useState('login');
   const [usuario, setUsuario] = useState(null);
   const [verificandoSessao, setVerificandoSessao] = useState(true);
   const [buscaGlobal, setBuscaGlobal] = useState('');
@@ -54,18 +63,36 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (verificandoSessao) return;
+
+    if (usuario && rota === '/login') {
+      const destino = rotaInicialUsuario(usuario);
+      window.history.replaceState({}, '', destino);
+      setRota(destino);
+      return;
+    }
+
+    if (!usuario && rota !== '/login') {
+      window.history.replaceState({}, '', '/login');
+      setRota('/login');
+    }
+  }, [verificandoSessao, usuario, rota]);
+
   async function handleLogout() {
     try {
       await logout();
     } finally {
       setUsuario(null);
-      navegar('/atendimentos');
+      setAbaPublica('login');
+      navegar('/login');
     }
   }
 
   function handleLoginSucesso(user) {
     setUsuario(user);
-    navegar('/atendimentos');
+    setAbaPublica('login');
+    navegar(rotaInicialUsuario(user));
   }
 
   if (verificandoSessao) {
@@ -76,20 +103,18 @@ export default function App() {
     );
   }
 
-  const mostrarLogin = rota === '/login' || (rota === '/dashboard' && !usuario);
-  const paginaNavbar = mostrarLogin ? '/login' : rota;
-
-  if (usuario && !mostrarLogin) {
+  if (usuario) {
+    const rotaAtiva = rota === '/login' ? rotaInicialUsuario(usuario) : rota;
     return (
       <AppShell
-        paginaAtual={rota}
+        paginaAtual={rotaAtiva}
         onNavegar={navegar}
         usuario={usuario}
         onLogout={handleLogout}
         busca={buscaGlobal}
         onBuscaChange={setBuscaGlobal}
       >
-        {rota === '/dashboard' ? (
+        {rotaAtiva === '/dashboard' ? (
           <DashboardPage
             usuario={usuario}
             onNavegar={navegar}
@@ -105,21 +130,23 @@ export default function App() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#FAF7F2] text-slate-900">
       <Navbar
-        paginaAtual={paginaNavbar}
-        onNavegar={navegar}
-        usuario={usuario}
+        paginaAtual={abaPublica === 'chat' ? '/atendimentos' : '/login'}
+        onNavegar={(destino) =>
+          setAbaPublica(destino === '/atendimentos' ? 'chat' : 'login')
+        }
+        usuario={null}
         onLogout={handleLogout}
       />
 
       <main id="main-content" className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-6 sm:px-6">
-          {mostrarLogin ? (
+          {abaPublica === 'chat' ? (
+            <ChatCliente />
+          ) : (
             <LoginPage
               onLoginSucesso={handleLoginSucesso}
-              onIrParaChat={() => navegar('/atendimentos')}
+              onIrParaChat={() => setAbaPublica('chat')}
             />
-          ) : (
-            <AtendimentosPage usuario={usuario} />
           )}
         </div>
       </main>
