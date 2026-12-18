@@ -89,7 +89,7 @@ function IconeCategoria({ tipo, className = 'h-3.5 w-3.5' }) {
     );
   }
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 640 640">
+    <svg xmlns="http://www.w3.org/2000/svg" width="1.25em" height="1.25em" viewBox="0 0 640 640">
       <path d="M0 0h640v640H0z" fill="none" />
       <path fill="currentColor" d="M320 128c-79 0-144.7 57.3-157.7 132.7c9.3-3 19.3-4.7 29.7-4.7h16c26.5 0 48 21.5 48 48v96c0 26.5-21.5 48-48 48h-16c-53 0-96-43-96-96v-64C96 164.3 196.3 64 320 64s224 100.3 224 224v168.1c0 66.3-53.8 120-120.1 120L336 576h-32c-26.5 0-48-21.5-48-48s21.5-48 48-48h32c26.5 0 48 21.5 48 48h40c39.8 0 72-32.2 72-72v-20.9c-14.1 8.2-30.5 12.8-48 12.8h-16c-26.5 0-48-21.5-48-48v-96c0-26.5 21.5-48 48-48h16c10.4 0 20.3 1.6 29.7 4.7c-13-75.3-78.6-132.7-157.7-132.7z" />
     </svg>
@@ -434,7 +434,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
         <article className="rounded-2xl border border-slate-200/80 border-t-[3px] border-t-[#F5B027] bg-gradient-to-b from-[#FFFBF0] to-white p-5 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.18)]">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FEF4DC] text-[#C68A13]">
-              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+              <svg xmlns="http://www.w3.org/2000/svg" width="1.25em" height="1.25em" viewBox="0 0 24 24">
                 <path d="M0 0h24v24H0z" fill="none" />
                 <g fill="none">
                   <path fill="currentColor" d="M15.99 4.02c-.37.94 0 2.39.24 3.13c.1.3.36.52.67.58c.75.13 2.18.3 3.09-.1a5.4 5.4 0 0 0 1.82-1.75a.9.9 0 0 0-.15-1.2L19.01 2.2a.9.9 0 0 0-1.13-.12c-.63.41-1.58 1.14-1.9 1.94" opacity=".2" />
@@ -459,7 +459,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
         <article className="rounded-2xl border border-slate-200/80 border-t-[3px] border-t-[#2E7D5B] bg-gradient-to-b from-[#F3FAF6] to-white p-5 shadow-[0_8px_24px_-16px_rgba(20,48,91,0.18)]">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100/80 text-[#2E7D5B]">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg viewBox="0 0 24 24" className="h-5.5 w-5.5" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 7v5l3 2" strokeLinecap="round" />
               </svg>
@@ -569,7 +569,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"
                   style={{ backgroundColor: cat.cor }}
                 >
-                  <IconeCategoria tipo={cat.icone} className="h-3.5 w-3.5" />
+                  <IconeCategoria tipo={cat.icone} className="h-4.5 w-4.5" />
                 </span>
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <span className="block truncate text-xs font-semibold text-slate-800">
@@ -622,7 +622,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white"
                         style={{ backgroundColor: cfg.cor }}
                       >
-                        <IconeCategoria tipo={cfg.icone} className="h-3.5 w-3.5" />
+                        <IconeCategoria tipo={cfg.icone} className="h-4.5 w-4.5" />
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-slate-900">
