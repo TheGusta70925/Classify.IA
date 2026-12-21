@@ -45,7 +45,7 @@ export function loadConfig(env = process.env) {
     aiModel: env.AI_MODEL || 'gemini-2.5-flash',
     aiBaseUrl: env.AI_BASE_URL ?? '',
     aiTimeoutMs: Number(env.AI_TIMEOUT_MS ?? 15000),
-    aiShadowMode: env.AI_SHADOW_MODE !== 'false',
+    aiShadowMode: env.AI_SHADOW_MODE === 'true',
     aiAutoSectors: parseAutoSectors(env.AI_AUTO_SECTORS),
     requeueStuckMinutes: Number(env.REQUEUE_STUCK_MINUTES ?? 5),
     langfusePublicKey: env.LANGFUSE_PUBLIC_KEY ?? '',
