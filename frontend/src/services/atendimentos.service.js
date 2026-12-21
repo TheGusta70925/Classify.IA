@@ -61,3 +61,20 @@ export async function resolverAtendimento(id, versao) {
   });
 }
 
+export async function responderAtendimento(id, mensagem) {
+  return apiRequest(`/atendimentos/${encodeURIComponent(id)}/responder`, {
+    method: 'POST',
+    body: { mensagem },
+  });
+}
+
+export async function responderPorProtocolo(protocolo, mensagem) {
+  return apiRequest(
+    `/atendimentos/protocolo/${encodeURIComponent(protocolo)}/responder`,
+    {
+      method: 'POST',
+      body: { mensagem },
+    }
+  );
+}
+

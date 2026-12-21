@@ -28,6 +28,7 @@ export default function App() {
   const [usuario, setUsuario] = useState(null);
   const [verificandoSessao, setVerificandoSessao] = useState(true);
   const [buscaGlobal, setBuscaGlobal] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   function navegar(destino) {
     const rotaNormalizada = normalizarRota(destino);
@@ -113,15 +114,21 @@ export default function App() {
         onLogout={handleLogout}
         busca={buscaGlobal}
         onBuscaChange={setBuscaGlobal}
+        onAtualizar={() => setRefreshKey((k) => k + 1)}
       >
         {rotaAtiva === '/dashboard' ? (
           <DashboardPage
             usuario={usuario}
             onNavegar={navegar}
             buscaGlobal={buscaGlobal}
+            refreshKey={refreshKey}
           />
         ) : (
-          <AtendimentosPage usuario={usuario} buscaGlobal={buscaGlobal} />
+          <AtendimentosPage
+            usuario={usuario}
+            buscaGlobal={buscaGlobal}
+            refreshKey={refreshKey}
+          />
         )}
       </AppShell>
     );

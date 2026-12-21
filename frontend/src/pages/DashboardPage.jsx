@@ -289,7 +289,7 @@ function GraficoDonutSetores({ segmentos, total }) {
   );
 }
 
-export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) {
+export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '', refreshKey = 0 }) {
   const [itens, setItens] = useState([]);
   const [totalGeral, setTotalGeral] = useState(0);
   const [setores, setSetores] = useState([]);
@@ -317,7 +317,7 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
 
   useEffect(() => {
     carregarDados();
-  }, []);
+  }, [refreshKey]);
 
   const metricas = useMemo(() => {
     const total = totalGeral || itens.length;
@@ -693,14 +693,6 @@ export default function DashboardPage({ usuario, onNavegar, buscaGlobal = '' }) 
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-bold text-slate-900">Últimos atendimentos</h2>
             <div className="flex items-center gap-3">
-              <button
-                id="dashboard-btn-atualizar"
-                type="button"
-                onClick={carregarDados}
-                className="text-xs font-medium text-slate-500 hover:text-slate-900"
-              >
-                Atualizar
-              </button>
               <button
                 id="dashboard-ir-atendimentos"
                 type="button"

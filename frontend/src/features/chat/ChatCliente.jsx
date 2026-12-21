@@ -3,6 +3,7 @@ import { AlertaErro } from '../../components/EstadoLista.jsx';
 import {
   consultarProtocolo,
   criarAtendimento,
+  responderPorProtocolo,
 } from '../../services/atendimentos.service.js';
 
 const STORAGE_KEY = 'classify_codigo_acesso';
@@ -25,6 +26,8 @@ export default function ChatCliente() {
   const [atendimentoAtivo, setAtendimentoAtivo] = useState(null);
   const [carregandoStatus, setCarregandoStatus] = useState(false);
   const [erroConsulta, setErroConsulta] = useState('');
+  const [respostaCliente, setRespostaCliente] = useState('');
+  const [enviandoResposta, setEnviandoResposta] = useState(false);
 
   async function carregarStatus(protocolo) {
     if (!protocolo) return;
@@ -85,6 +88,15 @@ export default function ChatCliente() {
         status: criado.status,
         criado_em: criado.criado_em,
         atualizado_em: criado.criado_em,
+        mensagens: [
+          {
+            id: 'inicial',
+            autor: 'cliente',
+            autor_nome: 'Você',
+            texto: mensagem.trim(),
+            criado_em: criado.criado_em,
+          },
+        ],
       });
       setMensagem('');
       setErrosCampo({});
@@ -120,6 +132,36 @@ export default function ChatCliente() {
     setCodigoExibidoUnico('');
     setAtendimentoAtivo(null);
     setErroConsulta('');
+    setRespostaCliente('');
+  }
+
+  async function handleEnviarRespostaCliente(e) {
+    e.preventDefault();
+    const texto = respostaCliente.trim();
+    if (!atendimentoAtivo || !texto || enviandoResposta) return;
+
+    setEnviandoResposta(true);
+    setErroConsulta('');
+    try {
+      const novaMensagem = await responderPorProtocolo(
+        atendimentoAtivo.protocolo,
+        texto
+      );
+      setAtendimentoAtivo((prev) =>
+        prev
+          ? {
+              ...prev,
+              atualizado_em: novaMensagem.criado_em,
+              mensagens: [...(prev.mensagens || []), novaMensagem],
+            }
+          : prev
+      );
+      setRespostaCliente('');
+    } catch (err) {
+      setErroConsulta(err.mensagem || 'Não foi possível enviar sua mensagem.');
+    } finally {
+      setEnviandoResposta(false);
+    }
   }
 
   const contagem = mensagem.trim().length;
@@ -218,6 +260,107 @@ export default function ChatCliente() {
                       </p>
                     </div>
                   </div>
+
+                  {Array.isArray(atendimentoAtivo.mensagens) &&
+                    atendimentoAtivo.mensagens.length > 0 && (
+                      <div
+                        id="chat-mensagens"
+                        className="max-h-72 space-y-3 overflow-y-auto rounded-xl border border-slate-200/80 bg-[#FAFBFD] p-4"
+                      >
+                        {atendimentoAtivo.mensagens.map((msg) => {
+                          const ehCliente = msg.autor === 'cliente';
+                          const ehIa = msg.autor === 'ia';
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex ${ehCliente ? 'justify-end' : 'justify-start'}`}
+                            >
+                              <div
+                                className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-2xs ${
+                                  ehCliente
+                                    ? 'rounded-br-xs bg-[#0B2B61] text-white'
+                                    : ehIa
+                                      ? 'rounded-bl-xs bg-[#FDF2F6] text-slate-700'
+                                      : 'rounded-bl-xs bg-[#EEF2FF] text-slate-800'
+                                }`}
+                              >
+                                <p
+                                  className={`text-[11px] font-semibold ${
+                                    ehCliente
+                                      ? 'text-[#F5B027]'
+                                      : ehIa
+                                        ? 'text-[#881337]'
+                                        : 'text-[#1E3A8A]'
+                                  }`}
+                                >
+                                  {msg.autor_nome}
+                                </p>
+                                <p className="mt-0.5 whitespace-pre-wrap leading-relaxed">
+                                  {msg.texto}
+                                </p>
+                                <p
+                                  className={`mt-1 text-right text-[10px] ${
+                                    ehCliente
+                                      ? 'text-slate-300'
+                                      : ehIa
+                                        ? 'text-slate-400'
+                                        : 'text-slate-500'
+                                  }`}
+                                >
+                                  {new Date(msg.criado_em).toLocaleTimeString('pt-BR', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                  {(() => {
+                    const encerrado =
+                      atendimentoAtivo.status === 'Resolvido' ||
+                      atendimentoAtivo.status === 'Encerrado';
+                    return (
+                      <form
+                        id="chat-cliente-responder-form"
+                        onSubmit={handleEnviarRespostaCliente}
+                        className="flex items-center gap-2.5"
+                      >
+                        <input
+                          id="chat-cliente-resposta-input"
+                          type="text"
+                          value={respostaCliente}
+                          disabled={enviandoResposta || encerrado}
+                          onChange={(e) => setRespostaCliente(e.target.value)}
+                          placeholder={
+                            encerrado
+                              ? 'Atendimento encerrado.'
+                              : 'Escreva uma mensagem para a equipe...'
+                          }
+                          className="block h-10 w-full flex-1 rounded-full border border-slate-200/80 bg-[#F6F8FB] px-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0B2B61] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B2B61]/15 disabled:opacity-60"
+                        />
+                        <button
+                          id="chat-cliente-btn-enviar"
+                          type="submit"
+                          disabled={
+                            enviandoResposta ||
+                            !respostaCliente.trim() ||
+                            encerrado
+                          }
+                          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#0B2B61] px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#14305B] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2B61]"
+                        >
+                          <span>{enviandoResposta ? 'Enviando...' : 'Enviar'}</span>
+                          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M22 2 11 13" />
+                            <path d="M22 2 15 22l-4-9-9-4 20-7Z" />
+                          </svg>
+                        </button>
+                      </form>
+                    );
+                  })()}
 
                   {erroConsulta && <AlertaErro mensagem={erroConsulta} />}
 

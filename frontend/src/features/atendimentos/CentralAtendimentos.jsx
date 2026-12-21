@@ -12,6 +12,7 @@ import {
   listarAtendimentos,
   listarSetoresAtivos,
   resolverAtendimento,
+  responderAtendimento,
   revisarAtendimento,
 } from '../../services/atendimentos.service.js';
 import { formatarTempoEspera } from '../../utils/tempo.js';
@@ -87,7 +88,7 @@ function StatusPill({ status }) {
   );
 }
 
-export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
+export default function CentralAtendimentos({ usuario, buscaGlobal = '', refreshKey = 0 }) {
   const filtrosPerfil = FILTROS_POR_PERFIL[usuario.perfil] || FILTROS_POR_PERFIL.padrao;
   const statusesPermitidosBase = filtrosPerfil[0].statuses;
 
@@ -108,6 +109,10 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
   const [reclamacao, setReclamacao] = useState(false);
   const [justificativa, setJustificativa] = useState('');
   const [motivoDevolucao, setMotivoDevolucao] = useState('');
+  const [resposta, setResposta] = useState('');
+  const [enviandoResposta, setEnviandoResposta] = useState(false);
+  const [menuOpcoesAberto, setMenuOpcoesAberto] = useState(false);
+  const [painelAcao, setPainelAcao] = useState(null);
   const [acaoErro, setAcaoErro] = useState('');
   const [processando, setProcessando] = useState(false);
 
@@ -116,7 +121,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
     [setores]
   );
 
-  async function carregarFila() {
+  async function carregarFila({ recarregarDetalhe = false } = {}) {
     setCarregando(true);
     setErro('');
     try {
@@ -126,16 +131,23 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
       ]);
 
       const todos = listaRes.itens || [];
+      const setoresCarregados = setoresRes.itens || [];
       const filtradosPorFuncao = statusesPermitidosBase
         ? todos.filter((i) => statusesPermitidosBase.includes(i.status))
         : todos;
 
       setItens(filtradosPorFuncao);
-      setSetores(setoresRes.itens || []);
+      setSetores(setoresCarregados);
 
       if (filtradosPorFuncao.length > 0) {
         const aindaExiste = filtradosPorFuncao.some((i) => i.id === selecionadoId);
-        setSelecionadoId(aindaExiste ? selecionadoId : filtradosPorFuncao[0].id);
+        if (aindaExiste) {
+          if (recarregarDetalhe) {
+            await carregarDetalhe(selecionadoId, setoresCarregados);
+          }
+        } else {
+          setSelecionadoId(filtradosPorFuncao[0].id);
+        }
       } else {
         setSelecionadoId(null);
         setDetalhe(null);
@@ -164,6 +176,9 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
       setReclamacao(Boolean(data.reclamacao ?? sugestao?.reclamacao ?? false));
       setJustificativa('');
       setMotivoDevolucao('');
+      setResposta('');
+      setMenuOpcoesAberto(false);
+      setPainelAcao(null);
     } catch (err) {
       setAcaoErro(err.mensagem || 'Erro ao carregar os detalhes do atendimento.');
     } finally {
@@ -172,8 +187,8 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
   }
 
   useEffect(() => {
-    carregarFila();
-  }, [usuario.perfil]);
+    carregarFila({ recarregarDetalhe: refreshKey > 0 });
+  }, [usuario.perfil, refreshKey]);
 
   useEffect(() => {
     if (selecionadoId) {
@@ -220,6 +235,32 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
     );
   }
 
+  async function handleEnviarResposta(e) {
+    e.preventDefault();
+    const texto = resposta.trim();
+    if (!detalhe || !texto || enviandoResposta) return;
+
+    setEnviandoResposta(true);
+    setAcaoErro('');
+    try {
+      const evento = await responderAtendimento(detalhe.id, texto);
+      setDetalhe((prev) =>
+        prev
+          ? {
+              ...prev,
+              atualizado_em: evento.criado_em,
+              eventos: [...(prev.eventos || []), evento],
+            }
+          : prev
+      );
+      setResposta('');
+    } catch (err) {
+      setAcaoErro(err.mensagem || 'Não foi possível enviar a resposta.');
+    } finally {
+      setEnviandoResposta(false);
+    }
+  }
+
   const filtrados = useMemo(() => {
     const filtroAtivo = filtrosPerfil.find((f) => f.id === filtroId) || filtrosPerfil[0];
     const termo = (busca || buscaGlobal).trim().toLowerCase();
@@ -242,7 +283,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
   }
 
   if (erro) {
-    return <AlertaErro mensagem={erro} onTentarNovamente={carregarFila} />;
+    return <AlertaErro mensagem={erro} onTentarNovamente={() => carregarFila({ recarregarDetalhe: true })} />;
   }
 
   if (itens.length === 0) {
@@ -281,14 +322,6 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                 {filtrados.length} ativas
               </span>
             </div>
-            <button
-              id="atendimentos-btn-atualizar"
-              type="button"
-              onClick={carregarFila}
-              className="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-            >
-              Atualizar
-            </button>
           </div>
 
           <div className="flex flex-wrap gap-1">
@@ -538,9 +571,23 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                     Classify.IA · Triagem automática
                   </p>
                   <p className="mt-1 text-[13px] leading-relaxed text-slate-700">
-                    {sugestaoIA
-                      ? `Assunto identificado: "${sugestaoIA.assunto}" (${sugestaoIA.categoria}), direcionado para ${setorAtual?.departamento_nome || sugestaoIA.setor}.`
-                      : 'A triagem automática não concluiu a classificação deste chamado.'}
+                    {(() => {
+                      const destinoTriagem =
+                        setorAtual?.departamento_nome ||
+                        (detalhe.status === 'EM_REVISAO'
+                          ? 'revisão'
+                          : sugestaoIA?.setor) ||
+                        'revisão';
+                      const foiRedirecionado =
+                        Boolean(sugestaoIA) ||
+                        detalhe.status === 'EM_REVISAO' ||
+                        detalhe.status === 'ENCAMINHADO' ||
+                        detalhe.status === 'EM_ATENDIMENTO' ||
+                        detalhe.status === 'RESOLVIDO';
+                      return foiRedirecionado
+                        ? `Atendimento redirecionado para ${destinoTriagem}.`
+                        : 'A triagem automática ainda está analisando este atendimento.';
+                    })()}
                   </p>
                   <p className="mt-1.5 text-right text-[10px] text-slate-400">
                     {formatarHora(detalhe.atualizado_em || detalhe.criado_em)}
@@ -571,42 +618,114 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                   </span>
                 </div>
               )}
+
+              {(detalhe.eventos || [])
+                .filter((ev) => ev.tipo === 'MENSAGEM_ENVIADA')
+                .map((ev) => {
+                  const ehCliente = ev.autor_tipo === 'cliente';
+                  const autorNome = ehCliente
+                    ? ev.dados?.autor_nome || detalhe.nome || 'Cliente'
+                    : ev.dados?.autor_nome || usuario.nome;
+                  if (ehCliente) {
+                    return (
+                      <div key={ev.id} className="flex max-w-xl items-end gap-2.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B2B61] text-[10px] font-bold text-[#F5B027]">
+                          {obterIniciais(autorNome)}
+                        </span>
+                        <div className="rounded-2xl rounded-bl-xs border border-slate-200/70 bg-white px-4 py-3 shadow-2xs">
+                          <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-slate-800">
+                            {ev.dados?.mensagem}
+                          </p>
+                          <p className="mt-1.5 text-[10px] text-slate-400">
+                            {formatarHora(ev.criado_em)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={ev.id} className="ml-auto flex max-w-xl items-end justify-end gap-2.5">
+                      <div className="rounded-2xl rounded-br-xs bg-[#EEF2FF] px-4 py-3 shadow-2xs">
+                        <p className="text-[11px] font-semibold text-[#1E3A8A]">
+                          {autorNome}
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-800">
+                          {ev.dados?.mensagem}
+                        </p>
+                        <p className="mt-1.5 text-right text-[10px] text-slate-400">
+                          {formatarHora(ev.criado_em)}
+                        </p>
+                      </div>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B2B61] text-[10px] font-bold text-[#F5B027]">
+                        {obterIniciais(autorNome)}
+                      </span>
+                    </div>
+                  );
+                })}
             </div>
 
-            {/* Ações de Revisor */}
-            {ehRevisor && (
-              <div className="shrink-0 border-t border-slate-200/70 bg-white px-6 py-4">
-                {assumidoPorOutro ? (
-                  <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
-                    Este atendimento já está sendo analisado por outro revisor.
-                  </p>
-                ) : (
-                  detalhe.status === 'EM_REVISAO' && (
-                    <form
-                      id="revisao-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
+            {/* Painel retrátil de ações + Barra de resposta */}
+            <div className="shrink-0 border-t border-slate-200/70 bg-white px-5 py-3.5">
+              {ehRevisor && assumidoPorOutro && (
+                <p className="mb-3 rounded-xl bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900">
+                  Este atendimento já está sendo analisado por outro revisor.
+                </p>
+              )}
+
+              {ehRevisor &&
+                !assumidoPorOutro &&
+                detalhe.status === 'EM_REVISAO' &&
+                (painelAcao === 'revisao' || painelAcao === 'descartar') && (
+                  <form
+                    id="revisao-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (painelAcao === 'descartar') {
                         executarAcao(() =>
                           revisarAtendimento(detalhe.id, {
-                            acao: 'encaminhar',
+                            acao: 'descartar',
                             versao: detalhe.versao,
-                            setor_id: setorId,
-                            categoria,
-                            reclamacao,
-                            justificativa: justificativa.trim() || undefined,
+                            justificativa: justificativa.trim(),
                           })
                         );
-                      }}
-                      className="space-y-3"
-                    >
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                        <span className="font-medium">Classificação:</span>
+                        return;
+                      }
+                      executarAcao(() =>
+                        revisarAtendimento(detalhe.id, {
+                          acao: 'encaminhar',
+                          versao: detalhe.versao,
+                          setor_id: setorId,
+                          categoria,
+                          reclamacao,
+                          justificativa: justificativa.trim() || undefined,
+                        })
+                      );
+                    }}
+                    className="mb-3 space-y-2.5 rounded-2xl border border-slate-200/80 bg-[#FAFBFD] p-3.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#14305B]">
+                        {painelAcao === 'descartar'
+                          ? 'Descartar atendimento'
+                          : 'Corrigir e encaminhar'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPainelAcao(null)}
+                        className="text-xs font-medium text-slate-500 hover:text-slate-800"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+
+                    {painelAcao === 'revisao' && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
                         <select
                           id="rev-setor"
                           value={setorId}
                           onChange={(e) => setSetorId(e.target.value)}
                           aria-label="Setor de destino"
-                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-800 focus:border-[#164194] focus:outline-none"
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-[#164194] focus:outline-none"
                         >
                           {setores.map((s) => (
                             <option key={s.id} value={s.id}>
@@ -620,7 +739,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                           value={categoria}
                           onChange={(e) => setCategoria(e.target.value)}
                           aria-label="Categoria"
-                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-800 focus:border-[#164194] focus:outline-none"
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-[#164194] focus:outline-none"
                         >
                           {CATEGORIAS.map((c) => (
                             <option key={c.valor} value={c.valor}>
@@ -629,7 +748,7 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                           ))}
                         </select>
 
-                        <label className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-800">
+                        <label className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800">
                           <input
                             id="rev-reclamacao"
                             type="checkbox"
@@ -640,88 +759,274 @@ export default function CentralAtendimentos({ usuario, buscaGlobal = '' }) {
                           Reclamação
                         </label>
                       </div>
+                    )}
 
-                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                        <input
-                          id="rev-just"
-                          type="text"
-                          value={justificativa}
-                          onChange={(e) => setJustificativa(e.target.value)}
-                          placeholder="Justificativa (obrigatória ao corrigir ou descartar, 10 a 500 caracteres)..."
-                          className="block w-full flex-1 rounded-full border border-slate-200 bg-[#F6F8FB] px-4 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#164194] focus:bg-white focus:outline-none"
-                        />
-
-                        <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            id="revisao-btn-descartar"
-                            type="button"
-                            disabled={processando}
-                            onClick={() =>
-                              executarAcao(() =>
-                                revisarAtendimento(detalhe.id, {
-                                  acao: 'descartar',
-                                  versao: detalhe.versao,
-                                  justificativa: justificativa.trim(),
-                                })
-                              )
-                            }
-                            className="rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
-                          >
-                            Descartar
-                          </button>
-                          <button
-                            id="revisao-btn-encaminhar"
-                            type="submit"
-                            disabled={processando}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#164194] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0F3173] disabled:opacity-50"
-                          >
-                            Encaminhar
-                            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2">
-                              <path d="m5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-                    </form>
-                  )
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input
+                        id="rev-just"
+                        type="text"
+                        value={justificativa}
+                        onChange={(e) => setJustificativa(e.target.value)}
+                        placeholder={
+                          painelAcao === 'descartar'
+                            ? 'Justificativa obrigatória para descarte (10 a 500 caracteres)...'
+                            : 'Justificativa (obrigatória ao corrigir, 10 a 500 caracteres)...'
+                        }
+                        className="block w-full flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#164194] focus:outline-none"
+                      />
+                      {painelAcao === 'descartar' ? (
+                        <button
+                          id="revisao-btn-descartar"
+                          type="submit"
+                          disabled={processando || justificativa.trim().length < 10}
+                          className="shrink-0 rounded-full bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+                        >
+                          Confirmar descarte
+                        </button>
+                      ) : (
+                        <button
+                          id="revisao-btn-encaminhar"
+                          type="submit"
+                          disabled={processando}
+                          className="shrink-0 rounded-full bg-[#083B8A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#062E6E] disabled:opacity-50"
+                        >
+                          Encaminhar
+                        </button>
+                      )}
+                    </div>
+                  </form>
                 )}
-              </div>
-            )}
 
-            {/* Ações de Atendente */}
-            {ehAtendente &&
-              (detalhe.status === 'ENCAMINHADO' || detalhe.status === 'EM_ATENDIMENTO') && (
-                <form
-                  id="departamento-devolver-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    executarAcao(() =>
-                      devolverAtendimento(detalhe.id, {
-                        motivo: motivoDevolucao.trim(),
-                        versao: detalhe.versao,
-                      })
-                    );
-                  }}
-                  className="flex shrink-0 flex-col gap-2.5 border-t border-slate-200/70 bg-white px-6 py-4 sm:flex-row sm:items-center"
-                >
-                  <input
-                    id="dept-devolver"
-                    type="text"
-                    value={motivoDevolucao}
-                    onChange={(e) => setMotivoDevolucao(e.target.value)}
-                    placeholder="Motivo para devolver à revisão (10 a 500 caracteres)..."
-                    className="block w-full flex-1 rounded-full border border-slate-200 bg-[#F6F8FB] px-4 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#164194] focus:bg-white focus:outline-none"
-                  />
-                  <button
-                    id="departamento-btn-devolver"
-                    type="submit"
-                    disabled={processando || motivoDevolucao.trim().length < 10}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#164194] px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#0F3173] disabled:opacity-50"
+              {ehAtendente &&
+                painelAcao === 'devolver' &&
+                (detalhe.status === 'ENCAMINHADO' || detalhe.status === 'EM_ATENDIMENTO') && (
+                  <form
+                    id="departamento-devolver-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      executarAcao(() =>
+                        devolverAtendimento(detalhe.id, {
+                          motivo: motivoDevolucao.trim(),
+                          versao: detalhe.versao,
+                        })
+                      );
+                    }}
+                    className="mb-3 space-y-2.5 rounded-2xl border border-amber-200 bg-[#FFF9EB] p-3.5"
                   >
-                    Devolver para revisão
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#9E6B0B]">
+                        Devolver para revisão
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPainelAcao(null)}
+                        className="text-xs font-medium text-slate-500 hover:text-slate-800"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input
+                        id="dept-devolver"
+                        type="text"
+                        value={motivoDevolucao}
+                        onChange={(e) => setMotivoDevolucao(e.target.value)}
+                        placeholder="Motivo para devolver à revisão (10 a 500 caracteres)..."
+                        className="block w-full flex-1 rounded-full border border-amber-200 bg-white px-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#164194] focus:outline-none"
+                      />
+                      <button
+                        id="departamento-btn-devolver"
+                        type="submit"
+                        disabled={processando || motivoDevolucao.trim().length < 10}
+                        className="shrink-0 rounded-full bg-[#083B8A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#062E6E] disabled:opacity-50"
+                      >
+                        Confirmar devolução
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+              <form
+                id="atendimento-composer-form"
+                onSubmit={handleEnviarResposta}
+                className="relative flex items-center gap-2.5"
+              >
+                <div className="relative shrink-0">
+                  <button
+                    id="atendimento-btn-opcoes"
+                    type="button"
+                    aria-label="Mais opções do atendimento"
+                    aria-expanded={menuOpcoesAberto}
+                    onClick={() => setMenuOpcoesAberto((prev) => !prev)}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 bg-[#F4F6FA] text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#083B8A]"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="currentColor">
+                      <circle cx="12" cy="5.5" r="1.75" />
+                      <circle cx="12" cy="12" r="1.75" />
+                      <circle cx="12" cy="18.5" r="1.75" />
+                    </svg>
                   </button>
-                </form>
-              )}
+
+                  {menuOpcoesAberto && (
+                    <div
+                      id="atendimento-menu-opcoes"
+                      role="menu"
+                      className="absolute bottom-12 left-0 z-20 w-56 overflow-hidden rounded-2xl border border-slate-200/80 bg-white py-1.5 shadow-lg"
+                    >
+                      {ehRevisor && !assumidoPorOutro && !detalhe.responsavel_id && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpcoesAberto(false);
+                            executarAcao(() => assumirAtendimento(detalhe.id, detalhe.versao), true);
+                          }}
+                          className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Assumir revisão
+                        </button>
+                      )}
+
+                      {ehRevisor &&
+                        !assumidoPorOutro &&
+                        detalhe.status === 'EM_REVISAO' &&
+                        setorSugeridoValido && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMenuOpcoesAberto(false);
+                              handleConfirmarIA();
+                            }}
+                            className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                          >
+                            Confirmar IA
+                          </button>
+                        )}
+
+                      {ehRevisor && !assumidoPorOutro && detalhe.status === 'EM_REVISAO' && (
+                        <>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMenuOpcoesAberto(false);
+                              setPainelAcao('revisao');
+                            }}
+                            className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            Corrigir / Encaminhar
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMenuOpcoesAberto(false);
+                              setPainelAcao('descartar');
+                            }}
+                            className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
+                          >
+                            Descartar atendimento
+                          </button>
+                        </>
+                      )}
+
+                      {ehAtendente && detalhe.status === 'ENCAMINHADO' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpcoesAberto(false);
+                            executarAcao(() => assumirAtendimento(detalhe.id, detalhe.versao), true);
+                          }}
+                          className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Assumir atendimento
+                        </button>
+                      )}
+
+                      {ehAtendente && detalhe.status === 'EM_ATENDIMENTO' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpcoesAberto(false);
+                            executarAcao(() => resolverAtendimento(detalhe.id, detalhe.versao), true);
+                          }}
+                          className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                        >
+                          Resolver atendimento
+                        </button>
+                      )}
+
+                      {ehAtendente &&
+                        (detalhe.status === 'ENCAMINHADO' ||
+                          detalhe.status === 'EM_ATENDIMENTO') && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMenuOpcoesAberto(false);
+                              setPainelAcao('devolver');
+                            }}
+                            className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-amber-800 hover:bg-amber-50"
+                          >
+                            Devolver para revisão
+                          </button>
+                        )}
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpcoesAberto(false);
+                          carregarDetalhe(detalhe.id);
+                        }}
+                        className="flex w-full items-center gap-2.5 border-t border-slate-100 px-4 py-2 text-left text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        Atualizar conversa
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <input
+                  id="atendimento-resposta-input"
+                  type="text"
+                  value={resposta}
+                  disabled={
+                    enviandoResposta ||
+                    detalhe.status === 'RESOLVIDO' ||
+                    detalhe.status === 'DESCARTADO'
+                  }
+                  onChange={(e) => setResposta(e.target.value)}
+                  placeholder={
+                    detalhe.status === 'RESOLVIDO' || detalhe.status === 'DESCARTADO'
+                      ? 'Atendimento encerrado.'
+                      : `Digite sua resposta para ${detalhe.nome || 'o cliente'}...`
+                  }
+                  className="block h-10 w-full flex-1 rounded-full border border-slate-200/80 bg-[#F6F8FB] px-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#083B8A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#083B8A]/15 disabled:opacity-60"
+                />
+
+                <button
+                  id="atendimento-btn-enviar"
+                  type="submit"
+                  disabled={
+                    enviandoResposta ||
+                    !resposta.trim() ||
+                    detalhe.status === 'RESOLVIDO' ||
+                    detalhe.status === 'DESCARTADO'
+                  }
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#083B8A] px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#062E6E] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#083B8A]"
+                >
+                  <span>{enviandoResposta ? 'Enviando...' : 'Enviar'}</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 2 11 13" />
+                    <path d="M22 2 15 22l-4-9-9-4 20-7Z" />
+                  </svg>
+                </button>
+              </form>
+            </div>
           </div>
         )}
       </section>

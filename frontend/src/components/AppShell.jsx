@@ -33,6 +33,7 @@ export default function AppShell({
   onLogout,
   busca,
   onBuscaChange,
+  onAtualizar,
   children,
 }) {
   const [menuAberto, setMenuAberto] = useState(false);
@@ -103,6 +104,22 @@ export default function AppShell({
               />
             </div>
 
+            {onAtualizar && (
+              <button
+                id="header-atualizar"
+                type="button"
+                aria-label="Atualizar página"
+                title="Atualizar"
+                onClick={onAtualizar}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14305B]"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 640 640">
+                  <path d="M0 0h640v640H0z" fill="none" />
+                  <path fill="currentColor" d="m500.7 138.7l11.3 10.7V96c0-17.7 14.3-32 32-32s32 14.3 32 32v128c0 17.7-14.3 32-32 32H416c-17.7 0-32-14.3-32-32s14.3-32 32-32h47.9l-7.6-7.2l-.6-.6c-75-75-196.5-75-271.5 0s-75 196.5 0 271.5s196.5 75 271.5 0q12.3-12.3 21.9-26.1c10.1-14.5 30.1-18 44.6-7.9s18 30.1 7.9 44.6c-8.5 12.2-18.2 23.8-29.1 34.7c-100 100-262.1 100-362 0s-100-262 0-362c99.9-99.9 261.7-100 361.7-.3" />
+                </svg>
+              </button>
+            )}
+
             <button
               id="header-notificacoes"
               type="button"
@@ -147,16 +164,6 @@ export default function AppShell({
                   {PERFIL_ROTULO[usuario?.perfil] ?? usuario?.perfil}
                 </p>
               </div>
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                className="hidden h-3.5 w-3.5 text-slate-400 sm:block"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
             </div>
           </div>
         </div>
@@ -221,12 +228,8 @@ export default function AppShell({
               onClick={() => irPara('/dashboard')}
               className={itemNavClass(paginaAtual === '/dashboard')}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 512 512">
-                <path d="M0 0h512v512H0z" fill="none" />
-                <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M32 32v432a16 16 0 0 0 16 16h432" />
-                <rect width="80" height="192" x="96" y="224" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" rx="20" ry="20" />
-                <rect width="80" height="240" x="240" y="176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" rx="20" ry="20" />
-                <rect width="80" height="304" x="383.64" y="112" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" rx="20" ry="20" />
+              <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" height="16" width="16">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M4 2c-1.10457 0 -2 0.89543 -2 2v8c0 1.1046 0.89543 2 2 2h8c1.1046 0 2 -0.8954 2 -2V4c0 -1.10457 -0.8954 -2 -2 -2zm0.75 7c-0.41421 0 -0.75 0.33579 -0.75 0.75v1.5c0 0.4142 0.33579 0.75 0.75 0.75s0.75 -0.3358 0.75 -0.75v-1.5c0 -0.41421 -0.33579 -0.75 -0.75 -0.75m2.5 -1.75c0 -0.41421 0.33579 -0.75 0.75 -0.75s0.75 0.33579 0.75 0.75v4c0 0.4142 -0.33579 0.75 -0.75 0.75s-0.75 -0.3358 -0.75 -0.75zm4 -3.25c-0.4142 0 -0.75 0.33579 -0.75 0.75v6.5c0 0.4142 0.3358 0.75 0.75 0.75s0.75 -0.3358 0.75 -0.75v-6.5c0 -0.41421 -0.3358 -0.75 -0.75 -0.75" fill="#000000" stroke-width="1"></path>
               </svg>
 
 
@@ -239,16 +242,9 @@ export default function AppShell({
               onClick={() => irPara('/atendimentos')}
               className={itemNavClass(paginaAtual === '/atendimentos')}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-                <path d="M0 0h24v24H0z" fill="none" />
-                <g fill="none">
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12.78 22.34h.18c3.78 0 5.66 0 6.83-1.17s1.17-3.07 1.17-6.88" />
-                  <path stroke="currentColor" stroke-linecap="round" stroke-width="1.5" d="M2.99 14.58v-4.7c0-5.17 4.51-8.22 8.97-8.22s9 3.06 9 8.23v4.69" />
-                  <path fill="currentColor" d="M8 18.58c.24 0 .36 0 .46-.02a1 1 0 0 0 .78-.78c.02-.1.02-.21.02-.45v-5.67c0-.24 0-.36-.02-.46a1 1 0 0 0-.78-.78c-.1-.02-.22-.02-.45-.02H6.92a4 4 0 0 0-3.93 3.93v.32a4 4 0 0 0 4.1 3.93z" />
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.99 14.5v.5a4 4 0 0 0 4.29 3.77h.65a1.5 1.5 0 0 0 1.32-1.33l.01-.38v-5.53a1.5 1.5 0 0 0-1.33-1.33H6.76A4 4 0 0 0 3 13.98z" />
-                  <path fill="currentColor" d="M16.64 18.38h.16a4 4 0 0 0 3.93-3.92v-.33a4 4 0 0 0-3.93-3.93h-1.09c-.24 0-.35 0-.45.02a1 1 0 0 0-.78.78c-.02.1-.02.22-.02.46v5.67c0 .24 0 .36.02.45c.08.4.38.7.78.78c.1.02.21.02.45.02z" />
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.7 16.87v-5.53A1.5 1.5 0 0 1 16.03 10h1.16a4 4 0 0 1 3.77 4.28v.52a4 4 0 0 1-3.77 3.77h-1.16a1.5 1.5 0 0 1-1.33-1.33z" />
-                </g>
+              <svg xmlns="http://www.w3.org/2000/svg" width="1.25em" height="1.25em" viewBox="0 0 640 640">
+                <path d="M0 0h640v640H0z" fill="none" />
+                <path fill="currentColor" d="M320 128c-79 0-144.7 57.3-157.7 132.7c9.3-3 19.3-4.7 29.7-4.7h16c26.5 0 48 21.5 48 48v96c0 26.5-21.5 48-48 48h-16c-53 0-96-43-96-96v-64C96 164.3 196.3 64 320 64s224 100.3 224 224v168.1c0 66.3-53.8 120-120.1 120L336 576h-32c-26.5 0-48-21.5-48-48s21.5-48 48-48h32c26.5 0 48 21.5 48 48h40c39.8 0 72-32.2 72-72v-20.9c-14.1 8.2-30.5 12.8-48 12.8h-16c-26.5 0-48-21.5-48-48v-96c0-26.5 21.5-48 48-48h16c10.4 0 20.3 1.6 29.7 4.7c-13-75.3-78.6-132.7-157.7-132.7z" />
               </svg>
 
               <span>Atendimentos</span>
