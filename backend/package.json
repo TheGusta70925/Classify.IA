@@ -21,6 +21,7 @@
     "test": "vitest run tests/unit --passWithNoTests",
     "test:integration": "vitest run tests/integration --passWithNoTests",
     "test:all": "vitest run --passWithNoTests",
+    "eval:ia": "node --env-file-if-exists=../.env scripts/avaliar-ia.js",
     "migrate:latest": "knex migrate:latest",
     "migrate:rollback": "knex migrate:rollback",
     "seed:run": "knex seed:run"
