@@ -87,10 +87,81 @@ export async function criarAtendimentoComEvento(
  * @param {string} protocolo
  */
 export async function buscarPorProtocolo(db, protocolo) {
-  return db('atendimentos')
-    .select('protocolo', 'status', 'criado_em', 'atualizado_em')
-    .where('protocolo', protocolo)
+  const row = await db('atendimentos as a')
+    .leftJoin('departamentos as d', 'a.departamento_id', 'd.id')
+    .select(
+      'a.id',
+      'a.protocolo',
+      'a.status',
+      'a.mensagem',
+      'a.criado_em',
+      'a.atualizado_em',
+      'd.nome as departamento_nome'
+    )
+    .where('a.protocolo', protocolo)
     .first();
+
+  if (!row) {
+    return null;
+  }
+
+  const eventosChat = await db('eventos')
+    .select('id', 'tipo', 'autor_tipo', 'dados', 'criado_em')
+    .where('atendimento_id', row.id)
+    .whereIn('tipo', [
+      'MENSAGEM_ENVIADA',
+      'ATENDIMENTO_CLASSIFICADO',
+      'CLASSIFICACAO_FORA_DO_PADRAO',
+    ])
+    .orderBy('criado_em', 'asc');
+
+  const mensagens = [
+    {
+      id: 'inicial',
+      autor: 'cliente',
+      autor_nome: 'Você',
+      texto: row.mensagem,
+      criado_em: row.criado_em,
+    },
+    ...eventosChat.map((ev) => {
+      if (
+        ev.tipo === 'ATENDIMENTO_CLASSIFICADO' ||
+        ev.tipo === 'CLASSIFICACAO_FORA_DO_PADRAO'
+      ) {
+        const destino =
+          ev.tipo === 'CLASSIFICACAO_FORA_DO_PADRAO' ||
+          ev.dados?.destino === 'EM_REVISAO'
+            ? 'revisão'
+            : row.departamento_nome || ev.dados?.setor || 'atendimento';
+        return {
+          id: ev.id,
+          autor: 'ia',
+          autor_nome: 'Classify.IA · Triagem automática',
+          texto: `Atendimento redirecionado para ${destino}.`,
+          criado_em: ev.criado_em,
+        };
+      }
+
+      return {
+        id: ev.id,
+        autor: ev.autor_tipo === 'cliente' ? 'cliente' : 'equipe',
+        autor_nome:
+          ev.autor_tipo === 'cliente'
+            ? 'Você'
+            : ev.dados?.autor_nome || 'Equipe',
+        texto: ev.dados?.mensagem ?? '',
+        criado_em: ev.criado_em,
+      };
+    }),
+  ];
+
+  return {
+    protocolo: row.protocolo,
+    status: row.status,
+    criado_em: row.criado_em,
+    atualizado_em: row.atualizado_em,
+    mensagens,
+  };
 }
 
 /**

@@ -11,6 +11,7 @@ import {
   idParamsSchema,
   listarAtendimentosQuerySchema,
   protocoloParamsSchema,
+  responderBodySchema,
   versaoBodySchema,
 } from './atendimentos.schemas.js';
 import {
@@ -21,6 +22,8 @@ import {
   devolver,
   listar,
   resolver,
+  responder,
+  responderPorProtocolo,
 } from './atendimentos.service.js';
 
 /**
@@ -54,6 +57,20 @@ export async function atendimentosRoutes(app) {
     const resultado = await consultarPorProtocolo(app.db, protocolo);
     return reply.status(200).send(resultado);
   });
+
+  app.post(
+    '/protocolo/:protocolo/responder',
+    { preHandler: [createLimiter] },
+    async (request, reply) => {
+      const { protocolo } = protocoloParamsSchema.parse(request.params);
+      const { mensagem } = responderBodySchema.parse(request.body);
+      const resultado = await responderPorProtocolo(app.db, {
+        protocolo,
+        mensagem,
+      });
+      return reply.status(201).send(resultado);
+    }
+  );
 
   app.get('/', { preHandler: [exigirAutenticacao] }, async (request, reply) => {
     const filtros = listarAtendimentosQuerySchema.parse(request.query);
@@ -124,6 +141,23 @@ export async function atendimentosRoutes(app) {
         usuario: request.usuario,
       });
       return reply.status(200).send(resultado);
+    }
+  );
+
+  app.post(
+    '/:id/responder',
+    {
+      preHandler: [exigirAutenticacao, exigirCsrf],
+    },
+    async (request, reply) => {
+      const { id } = idParamsSchema.parse(request.params);
+      const { mensagem } = responderBodySchema.parse(request.body);
+      const resultado = await responder(app.db, {
+        id,
+        mensagem,
+        usuario: request.usuario,
+      });
+      return reply.status(201).send(resultado);
     }
   );
 }

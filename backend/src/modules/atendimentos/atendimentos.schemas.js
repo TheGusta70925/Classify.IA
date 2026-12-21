@@ -66,3 +66,13 @@ export const devolverBodySchema = z
   })
   .strict();
 
+export const responderBodySchema = z
+  .object({
+    mensagem: z
+      .string()
+      .trim()
+      .min(1, 'A resposta não pode estar vazia.')
+      .max(5000, 'A resposta deve ter no máximo 5.000 caracteres.'),
+  })
+  .strict();
+

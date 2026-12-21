@@ -60,6 +60,7 @@ export async function consultarPorProtocolo(db, protocolo) {
     status: mapearStatusPublico(row.status),
     criado_em: row.criado_em,
     atualizado_em: row.atualizado_em,
+    mensagens: row.mensagens ?? [],
   };
 }
 
@@ -275,5 +276,113 @@ export async function resolver(db, { id, versao, usuario }) {
   }
 
   return atualizado;
+}
+
+/**
+ * Registers a reply message from an authenticated team member in the atendimento timeline.
+ *
+ * @param {import('knex').Knex} db
+ * @param {{ id: string, mensagem: string, usuario: { id: string, nome: string, perfil: string, departamento_id: string | null } }} params
+ */
+export async function responder(db, { id, mensagem, usuario }) {
+  const atendimento = await buscarPorId(db, id);
+  if (!atendimento) {
+    throw erroNaoEncontrado('Atendimento não encontrado.', 'ATENDIMENTO_NAO_ENCONTRADO');
+  }
+
+  if (
+    usuario.perfil === 'atendente' &&
+    atendimento.departamento_id !== usuario.departamento_id
+  ) {
+    throw erroProibido(
+      'Acesso restrito ao próprio departamento.',
+      'DEPARTAMENTO_NAO_AUTORIZADO'
+    );
+  }
+
+  if (
+    atendimento.status === ESTADOS.RESOLVIDO ||
+    atendimento.status === ESTADOS.DESCARTADO
+  ) {
+    throw erroConflito(
+      'Não é possível responder a um atendimento encerrado.',
+      'ATENDIMENTO_ENCERRADO'
+    );
+  }
+
+  return db.transaction(async (trx) => {
+    const [evento] = await trx('eventos')
+      .insert({
+        atendimento_id: id,
+        tipo: 'MENSAGEM_ENVIADA',
+        autor_id: usuario.id,
+        autor_tipo: 'usuario',
+        dados: {
+          mensagem,
+          autor_nome: usuario.nome,
+        },
+      })
+      .returning(['id', 'tipo', 'autor_id', 'autor_tipo', 'dados', 'criado_em']);
+
+    await trx('atendimentos')
+      .where('id', id)
+      .update({ atualizado_em: trx.fn.now() });
+
+    return evento;
+  });
+}
+
+/**
+ * Registers a follow-up message sent by the unauthenticated client using their protocol code.
+ *
+ * @param {import('knex').Knex} db
+ * @param {{ protocolo: string, mensagem: string }} params
+ */
+export async function responderPorProtocolo(db, { protocolo, mensagem }) {
+  const atendimento = await db('atendimentos')
+    .select('id', 'nome', 'status')
+    .where('protocolo', protocolo)
+    .first();
+
+  if (!atendimento) {
+    throw erroNaoEncontrado('Atendimento não encontrado.', 'ATENDIMENTO_NAO_ENCONTRADO');
+  }
+
+  if (
+    atendimento.status === ESTADOS.RESOLVIDO ||
+    atendimento.status === ESTADOS.DESCARTADO
+  ) {
+    throw erroConflito(
+      'Não é possível responder a um atendimento encerrado.',
+      'ATENDIMENTO_ENCERRADO'
+    );
+  }
+
+  return db.transaction(async (trx) => {
+    const [evento] = await trx('eventos')
+      .insert({
+        atendimento_id: atendimento.id,
+        tipo: 'MENSAGEM_ENVIADA',
+        autor_id: null,
+        autor_tipo: 'cliente',
+        dados: {
+          mensagem,
+          autor_nome: atendimento.nome,
+        },
+      })
+      .returning(['id', 'criado_em']);
+
+    await trx('atendimentos')
+      .where('id', atendimento.id)
+      .update({ atualizado_em: trx.fn.now() });
+
+    return {
+      id: evento.id,
+      autor: 'cliente',
+      autor_nome: 'Você',
+      texto: mensagem,
+      criado_em: evento.criado_em,
+    };
+  });
 }
 

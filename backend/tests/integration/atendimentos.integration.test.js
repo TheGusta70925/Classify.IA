@@ -125,6 +125,7 @@ describe('atendimentos creation, protocol lookup, state transitions, and concurr
     expect(Object.keys(pubBody).sort()).toEqual([
       'atualizado_em',
       'criado_em',
+      'mensagens',
       'protocolo',
       'status',
     ]);
