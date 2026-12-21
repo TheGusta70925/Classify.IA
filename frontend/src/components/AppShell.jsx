@@ -17,6 +17,10 @@ const CABECALHO_PAGINA = {
     titulo: 'Atendimentos',
     subtitulo: 'Central de conversas e classificação automática em tempo real',
   },
+  '/suporte': {
+    titulo: 'Suporte',
+    subtitulo: 'Informações sobre o projeto e contato do desenvolvedor',
+  },
 };
 
 function obterIniciais(nome) {
@@ -37,7 +41,6 @@ export default function AppShell({
   children,
 }) {
   const [menuAberto, setMenuAberto] = useState(false);
-  const [ajudaAberta, setAjudaAberta] = useState(false);
 
   const infoPagina =
     CABECALHO_PAGINA[paginaAtual] || CABECALHO_PAGINA['/atendimentos'];
@@ -134,21 +137,6 @@ export default function AppShell({
               <span aria-hidden="true" className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-[#F5B027]" />
             </button>
 
-            <button
-              id="header-ajuda"
-              type="button"
-              aria-label="Ajuda rápida"
-              aria-expanded={ajudaAberta}
-              onClick={() => setAjudaAberta((prev) => !prev)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14305B]"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 16 16">
-                <path d="M0 0h16v16H0z" fill="none" />
-                <path fill="currentColor" fill-rule="evenodd" d="M4.475 5.458c-.284 0-.514-.237-.47-.517C4.28 3.24 5.576 2 7.825 2c2.25 0 3.767 1.36 3.767 3.215c0 1.344-.665 2.288-1.79 2.973c-1.1.659-1.414 1.118-1.414 2.01v.03a.5.5 0 0 1-.5.5h-.77a.5.5 0 0 1-.5-.495l-.003-.2c-.043-1.221.477-2.001 1.645-2.712c1.03-.632 1.397-1.135 1.397-2.028c0-.979-.758-1.698-1.926-1.698c-1.009 0-1.71.529-1.938 1.402c-.066.254-.278.461-.54.461h-.777ZM7.496 14c.622 0 1.095-.474 1.095-1.09c0-.618-.473-1.092-1.095-1.092c-.606 0-1.087.474-1.087 1.091S6.89 14 7.496 14" />
-              </svg>
-
-            </button>
-
             <span
               aria-hidden="true"
               className="hidden h-6 w-px bg-slate-200/80 sm:block"
@@ -167,27 +155,6 @@ export default function AppShell({
             </div>
           </div>
         </div>
-
-        {ajudaAberta && (
-          <div
-            id="header-ajuda-dialog"
-            role="dialog"
-            aria-label="Ajuda rápida"
-            className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F5DFA9] bg-[#FFF9EB] px-4 py-2.5 text-xs text-slate-700"
-          >
-            <p>
-              <strong>Operação:</strong> utilize <em>Dashboard</em> para acompanhar os indicadores em tempo real e <em>Atendimentos</em> para revisar, encaminhar ou finalizar conversas.
-            </p>
-            <button
-              id="header-ajuda-fechar"
-              type="button"
-              onClick={() => setAjudaAberta(false)}
-              className="font-semibold text-[#14305B] underline"
-            >
-              Fechar
-            </button>
-          </div>
-        )}
       </header>
 
       <aside
@@ -256,8 +223,8 @@ export default function AppShell({
           <button
             id="sidebar-suporte"
             type="button"
-            onClick={() => setAjudaAberta((prev) => !prev)}
-            className={itemNavClass(ajudaAberta)}
+            onClick={() => irPara('/suporte')}
+            className={itemNavClass(paginaAtual === '/suporte')}
           >
             <svg
               viewBox="0 0 24 24"

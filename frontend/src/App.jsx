@@ -6,10 +6,15 @@ import ChatCliente from './features/chat/ChatCliente.jsx';
 import AtendimentosPage from './pages/AtendimentosPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import SuportePage from './pages/SuportePage.jsx';
 import { getMe, logout } from './services/auth.service.js';
 
 function normalizarRota(pathname) {
-  if (pathname === '/login' || pathname === '/dashboard') {
+  if (
+    pathname === '/login' ||
+    pathname === '/dashboard' ||
+    pathname === '/suporte'
+  ) {
     return pathname;
   }
   return '/atendimentos';
@@ -123,6 +128,8 @@ export default function App() {
             buscaGlobal={buscaGlobal}
             refreshKey={refreshKey}
           />
+        ) : rotaAtiva === '/suporte' ? (
+          <SuportePage />
         ) : (
           <AtendimentosPage
             usuario={usuario}
