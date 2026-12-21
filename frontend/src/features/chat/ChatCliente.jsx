@@ -29,7 +29,7 @@ export default function ChatCliente() {
   const [respostaCliente, setRespostaCliente] = useState('');
   const [enviandoResposta, setEnviandoResposta] = useState(false);
 
-  async function carregarStatus(protocolo) {
+  async function carregarStatus(protocolo, { silencioso = false } = {}) {
     if (!protocolo) return;
     setCarregandoStatus(true);
     setErroConsulta('');
@@ -39,7 +39,12 @@ export default function ChatCliente() {
       localStorage.setItem(STORAGE_KEY, dados.protocolo);
       setCodigoSalvo(dados.protocolo);
     } catch (err) {
-      setErroConsulta(err.mensagem || 'Não foi possível consultar este código.');
+      if (silencioso) {
+        localStorage.removeItem(STORAGE_KEY);
+        setCodigoSalvo('');
+      } else {
+        setErroConsulta(err.mensagem || 'Não foi possível consultar este código.');
+      }
       setAtendimentoAtivo(null);
     } finally {
       setCarregandoStatus(false);
@@ -48,9 +53,17 @@ export default function ChatCliente() {
 
   useEffect(() => {
     if (codigoSalvo) {
-      carregarStatus(codigoSalvo);
+      carregarStatus(codigoSalvo, { silencioso: true });
     }
   }, []);
+
+  useEffect(() => {
+    if (!erroConsulta) return undefined;
+    const timer = setTimeout(() => {
+      setErroConsulta('');
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [erroConsulta]);
 
   function validarFormulario() {
     const erros = {};
@@ -75,6 +88,7 @@ export default function ChatCliente() {
   async function handleEnviar(e) {
     e.preventDefault();
     setErroGeral('');
+    setErroConsulta('');
     if (!validarFormulario()) return;
 
     setEnviando(true);
