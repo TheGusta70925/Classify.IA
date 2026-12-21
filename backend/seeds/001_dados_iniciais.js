@@ -94,6 +94,22 @@ export async function seed(knex) {
       departamento_id: deptoPorNome.get('Suporte Técnico'),
       ativo: true,
     },
+    {
+      nome: 'Atendente Comercial',
+      email: 'atendente.comercial@classify.local',
+      senha_hash: senhaHash,
+      perfil: 'atendente',
+      departamento_id: deptoPorNome.get('Comercial'),
+      ativo: true,
+    },
+    {
+      nome: 'Atendente de Logística',
+      email: 'atendente.logistica@classify.local',
+      senha_hash: senhaHash,
+      perfil: 'atendente',
+      departamento_id: deptoPorNome.get('Logística'),
+      ativo: true,
+    },
   ];
 
   await knex('usuarios').insert(usuariosIniciais).onConflict('email').ignore();
