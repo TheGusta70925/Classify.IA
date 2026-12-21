@@ -87,7 +87,7 @@ export async function seed(knex) {
       ativo: true,
     },
     {
-      nome: 'Atendente Suporte Técnico',
+      nome: 'Atendente de Suporte Técnico',
       email: 'atendente.suporte@classify.local',
       senha_hash: senhaHash,
       perfil: 'atendente',
