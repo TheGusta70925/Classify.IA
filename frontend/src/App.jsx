@@ -3,6 +3,7 @@ import AppShell from './components/AppShell.jsx';
 import { Carregando } from './components/EstadoLista.jsx';
 import Navbar from './components/Navbar.jsx';
 import ChatCliente from './features/chat/ChatCliente.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 import AtendimentosPage from './pages/AtendimentosPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -13,6 +14,7 @@ function normalizarRota(pathname) {
   if (
     pathname === '/login' ||
     pathname === '/dashboard' ||
+    pathname === '/admin' ||
     pathname === '/suporte'
   ) {
     return pathname;
@@ -128,6 +130,8 @@ export default function App() {
             buscaGlobal={buscaGlobal}
             refreshKey={refreshKey}
           />
+        ) : rotaAtiva === '/admin' && usuario.perfil === 'administrador' ? (
+          <AdminPage refreshKey={refreshKey} />
         ) : rotaAtiva === '/suporte' ? (
           <SuportePage />
         ) : (

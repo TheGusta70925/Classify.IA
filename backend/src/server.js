@@ -3,6 +3,7 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import Fastify from 'fastify';
 import { pathToFileURL } from 'node:url';
+import { adminRoutes } from './modules/admin/admin.routes.js';
 import { atendimentosRoutes } from './modules/atendimentos/atendimentos.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { revisaoRoutes } from './modules/revisao/revisao.routes.js';
@@ -88,6 +89,7 @@ export async function buildApp({
   await app.register(authRoutes, { prefix: '/api/v1/auth' });
   await app.register(atendimentosRoutes, { prefix: '/api/v1/atendimentos' });
   await app.register(revisaoRoutes, { prefix: '/api/v1' });
+  await app.register(adminRoutes, { prefix: '/api/v1' });
 
   return app;
 }
